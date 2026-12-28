@@ -623,6 +623,9 @@ const A={
   semh:()=>{const id=cur;shut();withUndo([id],'Foi para o fim do dia, sem hora.',()=>upd(id,o=>{o.time=null}))},
   dia:()=>{$('d1').value=DIA[0];$('d2').value=DIA[1];$('derr').textContent='';$('ddlg').showModal()},
   diaok:()=>{const a=$('d1').value,b=$('d2').value;if(!a||!b||a>=b){$('derr').textContent='A hora de começar precisa vir antes da de terminar.';return}DIA=[a,b];try{localStorage.setItem(KEY+'-dia',JSON.stringify(DIA))}catch{}shut();render()},
+  nome:()=>{espera=null;askName()},view:v=>{view=v;try{localStorage.setItem(KEY+'-ver',v)}catch{}$('addbox').open=false;render();$('vw').scrollIntoView({block:'nearest'})},wk:v=>{day+=+v;sel=null;addAuto();render()},
+  dias:v=>upd(cur,o=>{const d=mudaDias(o.rep?(o.dias||[0,1,2,3,4,5,6]):[],v);
+    o.rep=d.length>0;o.dias=d.length===7?null:d;o.fim=false;if(o.rep){o.done=null;o.date=o.date||dayOf(0)}else if(o.date<dayOf(0))o.date=dayOf(0)}),
   chip:v=>{if(v.includes('{nome}')&&!nome){espera=v;askName();return}const m=ATL[v]||{};planejar(v.replace('{nome}',nome),{v,min:m.min,time:m.time})},
   qmin:v=>{Q.min=+v;$('qout').value='';atalho()},qdias:v=>{Q.dias=mudaDias(Q.dias,v);atalho()},
   qdia:v=>{$('qdia').value=dayOf(+v);atalho()},
