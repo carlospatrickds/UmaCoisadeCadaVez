@@ -102,6 +102,8 @@ li.star{outline:3px solid var(--red)}
 <style>
 nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px 14px;background:var(--bg);border-top:2px solid var(--line)}
 nav button{background:none;padding:8px 2px;font-size:15px;white-space:nowrap}nav [aria-pressed=true]{background:var(--ink)}
+#sbar{position:fixed;left:0;right:0;bottom:0;z-index:2;display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px 18px;background:var(--bg);border-top:2px solid var(--line)}#sbar .go:disabled{opacity:.55;cursor:default}#sbar button{min-height:52px}
+.sq i{border-radius:8px}.sq.on i{background:var(--red);border-color:var(--red);box-shadow:none}.rm{padding:8px 0}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;margin:auto;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 18px;font-weight:500}#toast button{color:var(--ink);flex:none}
 dialog{border:0;border-radius:24px 24px 0 0;margin:auto auto 0;width:100%;max-width:600px;max-height:90%;overflow:auto;background:var(--bg);color:var(--ink);padding:20px 16px 24px}dialog::backdrop{background:#0009}
 dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuck .col button{text-align:left;padding:12px 16px}#stuck small{display:block;font-weight:400;color:var(--mute);font-size:14px}
@@ -110,6 +112,7 @@ dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuc
 @media(min-width:1000px){main{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:36px;align-items:start;padding-top:20px}section{width:100%}#dial{width:100%;max-width:360px}#saved{grid-column:1/-1}nav{display:none}#toast{bottom:20px}}
 </style>
 <nav><button data-a="tab" data-v="agora" id="navnow">Agora</button><button data-a="tab" data-v="dia">Dia</button><button data-a="tab" data-v="cabeca" id="navin">Cabeça</button><button data-a="tab" data-v="hist">Histórico</button></nav>
+<div id="sbar" hidden><button class="go" data-a="srem" id="srem"></button><button data-a="soff">Cancelar</button></div>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>
 <dialog id="stuck" aria-labelledby="stt"><h2 id="stt">Travou? Acontece. O que está pegando?</h2><div class="col">
 <button data-a="s5">Não consigo começar<small>Faça só 5 minutos. Depois pode parar.</small></button>
@@ -139,7 +142,7 @@ const dur=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?p2
 const AR={casa:'Casa',trabalho:'Trabalho',estudo:'Estudo',livre:'Independentes'},AK=Object.keys(AR),ar=i=>AR[i.area]?i.area:'livre';
 const IDEAS={casa:['Guardar pratos 10min','Fazer comida 45min','Pôr almoço 15min','Lavar banheiros 40min','Passar rodo na casa 20min','Lavar roupas 20min','Fazer compras 60min','Pagar contas da casa 15min'],trabalho:['Ajustar códigos 45min','Fazer cálculos 30min','Reunião 60min','Ajustar planilha 30min'],estudo:['Abrir o material 5min','Ler 5 páginas 20min','Fazer exercícios 30min','Revisar anotações 15min'],livre:['Tomar remédio 5min','Beber água 5min','Almoçar com calma 30min','Responder uma mensagem 5min']};
 const clone=o=>JSON.parse(JSON.stringify(o));
-let D={items:{}},tab='agora',day=0,pick=null,cur=null,undoFn=null,toastT,err=false,rang=null,ac=null,loaded=false,area='casa',bed=null;
+let D={items:{}},tab='agora',day=0,pick=null,cur=null,undoFn=null,toastT,err=false,sel=null,rang=null,ac=null,loaded=false,area='casa',bed=null;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.items)D=s}catch{}
 const mirror=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));err=false}catch{err=true}};
 const tasks=()=>Object.values(D.items).filter(i=>i.kind==='task');
@@ -157,7 +160,7 @@ function first(){if(loaded)return;loaded=true;if(new Date().getHours()>=20&&!ope
 
 /* tarefas */
 const isDone=(i,d)=>i.rep?i.last===d:!!i.done;
-function of(n){const d=dayOf(n);return tasks().filter(i=>i.rep?i.date<=d:i.done?ymd(new Date(i.done))===d&&i.date:i.date===d).sort((a,b)=>a.ord-b.ord)}
+function of(n){const d=dayOf(n);return tasks().filter(i=>i.rep?i.date<=d&&(!i.fim||i.last===d):i.done?ymd(new Date(i.done))===d&&i.date:i.date===d).sort((a,b)=>a.ord-b.ord)}
 const open=n=>of(n).filter(i=>!isDone(i,dayOf(n)));
 const bt=a=>D.items.blocks?.time?.[a]||null;
 const inBlk=()=>D.blk?open(0).filter(i=>ar(i)===D.blk):[];
@@ -165,7 +168,7 @@ const pool=()=>{const l=inBlk();return l.length?l:open(0)};
 const inner=l=>l.sort((a,b)=>((a.time?tm(a.time):1e4)-(b.time?tm(b.time):1e4))||a.ord-b.ord);
 const blocks=()=>AK.slice().sort((a,b)=>(bt(a)?tm(bt(a)):1e4)-(bt(b)?tm(bt(b)):1e4));
 /* primeiro horário livre do dia, a partir da hora do bloco */
-const occ=(d,skip)=>tasks().filter(i=>i.time&&i.id!==skip&&(i.rep?i.date<=d&&i.last!==d:!i.done&&i.date===d)).map(i=>[tm(i.time),tm(i.time)+i.min]).sort((a,b)=>a[0]-b[0]);
+const occ=(d,skip)=>tasks().filter(i=>i.time&&i.id!==skip&&(i.rep?!i.fim&&i.date<=d&&i.last!==d:!i.done&&i.date===d)).map(i=>[tm(i.time),tm(i.time)+i.min]).sort((a,b)=>a[0]-b[0]);
 function slot(d,area,min,skip){
   const t=dayOf(0);if(!d||d<t)return null;
   let s=d===t?Math.ceil((nowM()+1)/5)*5:480;if(bt(area))s=Math.max(s,tm(bt(area)));
@@ -254,7 +257,16 @@ function now(){
   const s=open(0).filter(x=>x.time&&x.id!==i.id&&tm(x.time)>=nowM()).sort((a,b)=>tm(a.time)-tm(b.time))[0];
   $('soon').textContent=s?`Depois: ${s.title} às ${s.time}, daqui a ${dur(tm(s.time)-nowM())}`:'';
 }
+const RM='<button class="bare rm" data-a="son">Remover tarefas</button>';
+const liSel=(i,sub)=>{const on=sel.has(i.id);return`<li><button class="ck sq ${on?'on':''}" data-a="spick" data-id="${i.id}" aria-pressed="${on}" aria-label="Escolher para remover: ${esc(i.title)}" style="background:none"><i></i></button><button class="open" data-a="spick" data-id="${i.id}" tabindex="-1">${esc(i.title)}<small>${sub}</small></button></li>`};
+function remover(ids,msg){
+  ids=ids.filter(T);const t=D.items.timer;
+  withUndo([...ids,'timer'],msg||(ids.length===1?'1 tarefa removida.':ids.length+' tarefas removidas.'),()=>{
+    if(t&&ids.includes(t.task))stop();
+    ids.forEach(id=>T(id).rep&&(T(id).hist||[]).length?upd(id,o=>{o.fim=true}):del(id))});
+}
 const li=(i,n)=>{const d=n!=null&&isDone(i,dayOf(n)),k=i.steps.filter(s=>s.d).length;
+  if(sel&&!d)return liSel(i,`${dur(i.min)}${i.time&&n!=null?', '+i.time:''}${i.rep?', todo dia':''}`);
   return`<li class="${d?'did':i.star&&n!=null?'star':''}">${n!=null?`<button class="ck ${d?'on':''}" data-a="done" data-id="${i.id}" data-v="${n}" aria-label="${d?'Desmarcar':'Marcar como feita'}: ${esc(i.title)}"><i></i></button>`:''}<button class="open" data-a="edit" data-id="${i.id}"${n==null?' style="padding-left:14px"':''}>${esc(i.title)}${d?'':`<small>${dur(i.min)}, ${i.eng}${i.steps.length?`, ${k} de ${i.steps.length} passos`:''}${i.rep?', todo dia':''}</small>`}</button>${n==null?`<button class="soft" data-a="to" data-id="${i.id}" data-v="0">Hoje</button><button data-a="to" data-id="${i.id}" data-v="1" style="padding:8px">Amanhã</button>`:d?'':`<span class="time">${i.time?`${i.time}<small>até ${fim(i)}</small>`:'<small>Sem horário</small>'}</span>`}</li>`};
 const passed=()=>open(0).filter(i=>i.auto&&!i.rep&&i.time&&tm(i.time)+i.min<nowM()&&timer()?.task!==i.id).sort((a,b)=>tm(a.time)-tm(b.time));
 function ideas(){
@@ -265,8 +277,9 @@ function ideas(){
 function list(){
   const all=of(day),o=open(day),dn=all.filter(i=>!o.includes(i)),lt=day?[]:late();
   let h='';
-  if(lt.length)h+=`<div class="old"><b>${lt.length===1?'1 tarefa ficou':lt.length+' tarefas ficaram'} de outro dia.</b> Sem culpa. O que fazer?<div class="row"><button data-a="late" data-v="hoje">Trazer para hoje</button><button data-a="late" data-v="cabeca">Guardar na Cabeça</button></div></div>`;
+  if(lt.length)h+=`<div class="old"><b>${lt.length===1?'1 tarefa ficou':lt.length+' tarefas ficaram'} de outro dia.</b> Sem culpa. O que fazer?<div class="row"><button data-a="late" data-v="hoje">Trazer para hoje</button><button data-a="late" data-v="cabeca">Guardar na Cabeça</button><button data-a="lrem">Não vou fazer, remover</button></div></div>`;
   if(o.length){
+    if(!sel)h+='<div style="float:right;margin-top:8px">'+RM+'</div>';
     const m=o.reduce((s,i)=>s+i.min,0),w=o.filter(i=>i.time),no=o.length-w.length,ps=day?[]:passed();
     h+=`<p class="load">${dur(m)} de tarefas${w.length?`, das ${inner(w.slice())[0].time} às ${fim(w.slice().sort((a,b)=>tm(b.time)+b.min-tm(a.time)-a.min)[0])}`:''}.${m>360?' É bastante. Que tal deixar só três?':''}</p>`;
     if(ps.length)h+=`<button class="fix" data-a="reorg">${ps.length===1?'1 passou':ps.length+' passaram'} da hora. Reorganizar a partir de agora</button>`;
@@ -286,7 +299,8 @@ function render(){
   document.querySelectorAll('#dia .seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===day));
   put($('areas'),AK.map(a=>`<button data-a="area" data-v="${a}" style="--c:var(--${a})" aria-pressed="${a===area}">${AR[a]}</button>`).join(''));
   const n=inbox();$('navin').textContent='Cabeça'+(n.length?` (${n.length})`:'');
-  put($('inbox'),n.length?`<h3>Guardadas</h3><ul>${n.map(i=>li(i)).join('')}</ul>`:'');
+  put($('inbox'),n.length?`<h3>Guardadas</h3>${sel?'':RM}<ul>${n.map(i=>li(i)).join('')}</ul>`:'');
+  $('sbar').hidden=!sel;if(sel){sel=new Set([...sel].filter(T));$('srem').disabled=!sel.size;$('srem').textContent=sel.size?`Remover ${sel.size===1?'1 tarefa':sel.size+' tarefas'}`:'Marque as que não vai fazer'}
   now();ideas();list();history_();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
 }
 /* histórico */
@@ -300,7 +314,7 @@ function entries(){
   const l=[],t=dayOf(0);
   tasks().forEach(i=>{
     (i.hist||[]).forEach(h=>l.push({i,d:h.d,at:h.at,min:h.min||i.min,ok:true}));
-    if(i.rep){if(i.last&&!(i.hist||[]).some(h=>h.d===i.last))l.push({i,d:i.last,at:null,min:i.min,ok:true});if(i.last!==t)l.push({i,d:i.date>t?i.date:t,min:i.min,ok:false})}
+    if(i.rep){if(i.last&&!(i.hist||[]).some(h=>h.d===i.last))l.push({i,d:i.last,at:null,min:i.min,ok:true});if(i.last!==t&&!i.fim)l.push({i,d:i.date>t?i.date:t,min:i.min,ok:false})}
     else if(i.done)l.push({i,d:ymd(new Date(i.done)),at:i.done,min:i.min,ok:true});
     else l.push({i,d:i.date||'',min:i.min,ok:false});
   });
@@ -322,8 +336,8 @@ function history_(){
   $('hsum').textContent=L.length?`${L.length===1?'1 tarefa':L.length+' tarefas'}, ${dur(L.reduce((s,e)=>s+e.min,0))} previstos. ${by}.`:a&&b&&a>b?'A data inicial está depois da final.':hm_==='f'?'Nenhuma tarefa feita nesse período.':hm_==='p'?'Nada pendente nesse período.':'Nenhuma tarefa nesse período.';
   $('hexp').hidden=!L.length;
   const g=[];L.forEach(e=>{if(g.at(-1)?.d!==e.d)g.push({d:e.d,l:[]});g.at(-1).l.push(e)});
-  put($('hlist'),g.map(x=>{const n=x.l.filter(e=>e.ok).length,p=x.l.length-n,lt=x.d&&x.d<t;
-    return`<div class="dh"><h3>${dayName(x.d)}</h3><span class="mute">${[n?n+(n===1?' feita':' feitas'):'',p?p+(lt?(p===1?' atrasada':' atrasadas'):p===1?' pendente':' pendentes'):''].filter(Boolean).join(', ')}</span></div><ul>${x.l.map(e=>`<li class="${e.ok?'did':''}">${e.ok?'<span class="ck on" role="img" aria-label="Feita"><i></i></span>':`<button class="ck" data-a="done" data-id="${esc(e.i.id)}" data-v="0" aria-label="Marcar como feita: ${esc(e.i.title)}"><i></i></button>`}<button class="open" data-a="edit" data-id="${esc(e.i.id)}">${esc(e.i.title)}<small>${dur(e.min)}${e.ok&&e.at?', feita às '+hm(e.at):''}${!e.ok&&e.d?(e.i.time?`, ${e.i.time} às ${fim(e.i)}`:', sem horário'):''}${e.i.rep?', todo dia':''}</small></button><span class="tag" style="--c:var(--${ar(e.i)})">${AR[ar(e.i)]}</span></li>`).join('')}</ul>`}).join(''));
+  put($('hlist'),(!sel&&L.some(e=>!e.ok)?RM:'')+g.map(x=>{const n=x.l.filter(e=>e.ok).length,p=x.l.length-n,lt=x.d&&x.d<t;
+    return`<div class="dh"><h3>${dayName(x.d)}</h3><span class="mute">${[n?n+(n===1?' feita':' feitas'):'',p?p+(lt?(p===1?' atrasada':' atrasadas'):p===1?' pendente':' pendentes'):''].filter(Boolean).join(', ')}</span></div><ul>${x.l.map(e=>sel&&!e.ok?liSel(e.i,`${dur(e.min)}${e.i.time?', '+e.i.time:''}${e.i.rep?', todo dia':''}`):`<li class="${e.ok?'did':''}">${e.ok?'<span class="ck on" role="img" aria-label="Feita"><i></i></span>':`<button class="ck" data-a="done" data-id="${esc(e.i.id)}" data-v="0" aria-label="Marcar como feita: ${esc(e.i.title)}"><i></i></button>`}<button class="open" data-a="edit" data-id="${esc(e.i.id)}">${esc(e.i.title)}<small>${dur(e.min)}${e.ok&&e.at?', feita às '+hm(e.at):''}${!e.ok&&e.d?(e.i.time?`, ${e.i.time} às ${fim(e.i)}`:', sem horário'):''}${e.i.rep?', todo dia':''}</small></button><span class="tag" style="--c:var(--${ar(e.i)})">${AR[ar(e.i)]}</span></li>`).join('')}</ul>`}).join(''));
 }
 function exportar(){
   const L=entries();if(!L.length)return;
@@ -412,21 +426,23 @@ function editor(){
   const M=[5,10,20,30,45,60,90,120];if(!M.includes(i.min))M.push(i.min);
   put($('emin'),M.sort((a,b)=>a-b).map(m=>ch('min',m,dur(m),i.min===m)).join(''));
   put($('eeng'),['leve','média','pesada'].map(e=>ch('eng',e,e[0].toUpperCase()+e.slice(1),i.eng===e)).join(''));
-  put($('emore'),ch('star','','Essencial',i.star)+ch('rep','','Todo dia',i.rep)+(i.rep?'':ch('move','0','Hoje',i.date===dayOf(0))+ch('move','1','Amanhã',i.date===dayOf(1))+ch('move','x','Guardar na Cabeça',!i.date))+(i.date?'<button data-a="up">Subir na lista</button>':'')+'<button data-a="del">Apagar</button>');
+  put($('emore'),ch('star','','Essencial',i.star)+ch('rep','','Todo dia',i.rep)+(i.rep?'':ch('move','0','Hoje',i.date===dayOf(0))+ch('move','1','Amanhã',i.date===dayOf(1))+ch('move','x','Guardar na Cabeça',!i.date))+(i.date?'<button data-a="up">Subir na lista</button>':'')+'<button data-a="del">Remover</button>');
 }
 function edit(id,focus){cur=id;$('estep').value='';editor();if(!$('edit').open)$('edit').showModal();if(focus)$('estep').focus();else $('edit').scrollTop=0}
 const shut=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 $('edit').addEventListener('close',()=>{cur=null});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 const A={
-  tab:v=>{tab=v;scrollTo(0,0);render()},day:v=>{day=+v;render()},
+  tab:v=>{tab=v;sel=null;scrollTo(0,0);render()},day:v=>{day=+v;sel=null;render()},
+  son:()=>{sel=new Set();$('toast').hidden=true;render()},soff:()=>{sel=null;render()},spick:(v,id)=>{sel.has(id)?sel.delete(id):sel.add(id);render()},
+  srem:()=>{const l=[...sel];sel=null;if(l.length)remover(l);render()},lrem:()=>remover(late().map(i=>i.id)),
   goday:()=>{day=+$('btns').dataset.n;tab='dia';render();$('quick').focus()},
   start:(v,id)=>start(id,T(id).min),done:(v,id)=>finish(id,+(v||0)),stop:()=>{stop();toast('Parou. O que você fez já conta.')},
   more5:()=>more(5),more10:()=>more(10),
   pause:()=>{const t=clone(timer());if(t.left!=null){t.end=Date.now()+t.left;t.left=null}else t.left=Math.max(0,left(t));save(t)},
   skip:(v,id)=>{const l=inBlk().length?inner(pool()):pool(),k=l.findIndex(i=>i.id===id);pick=l[(k+1)%l.length].id;render()},
   step:(v,id)=>upd(id,o=>{o.steps[v].d=!o.steps[v].d}),
-  hmode:v=>{hm_=v;render()},hpre:v=>{HR[hm_]={p:v};render()},hexp:exportar,inew:()=>gravar(false),iall:()=>gravar(true),
+  hmode:v=>{hm_=v;sel=null;render()},hpre:v=>{sel=null;HR[hm_]={p:v};render()},hexp:exportar,inew:()=>gravar(false),iall:()=>gravar(true),
   stuck:()=>$('stuck').showModal(),close:shut,
   s5:()=>{const i=next();shut();if(i)start(i.id,5)},sbig:()=>{const i=next();shut();if(i)edit(i.id,true)},
   slow:()=>{shut();const c=next(),l=pool().filter(i=>i.eng==='leve'&&i.id!==c?.id).concat(pool().filter(i=>i.eng!=='pesada'&&i.id!==c?.id).sort((a,b)=>a.min-b.min))[0];if(l){pick=l.id;render()}else toast('Não há outra mais leve. Que tal só 5 minutos desta?')},
@@ -443,10 +459,10 @@ const A={
   btime:v=>{bed=v;$('bname').textContent='Bloco '+AR[v];$('btime').value=bt(v)||'';$('bdlg').showModal()},bclear:()=>{setB(null);shut()},
   xstep:v=>upd(cur,o=>{o.steps.splice(v,1)}),min:v=>upd(cur,o=>{o.min=+v}),eng:v=>upd(cur,o=>{o.eng=v}),
   star:()=>{const c=T(cur);if(!c.star)tasks().filter(i=>i.star&&i.date===c.date&&!i.done&&!i.rep).forEach(i=>upd(i.id,o=>{o.star=false}));upd(cur,o=>{o.star=!o.star})},
-  rep:()=>upd(cur,o=>{o.rep=!o.rep;o.last=null;o.date=o.date||dayOf(0)}),
+  rep:()=>upd(cur,o=>{o.rep=!o.rep;o.fim=false;o.last=null;o.date=o.date||dayOf(0)}),
   move:v=>upd(cur,o=>{o.date=v==='x'?null:dayOf(+v);o.done=null;fit(o,true)}),
   up:()=>{upd(cur,o=>{o.ord=Math.min(...tasks().filter(i=>i.date).map(i=>i.ord))-1});shut()},
-  del:()=>{const id=cur;shut();withUndo([id],'Apagada.',()=>del(id))},
+  del:()=>{const id=cur;shut();if(!T(id).fim){remover([id],'Removida.');return}withUndo([id],'Apagada.',()=>del(id))},
   undo:()=>{$('toast').hidden=true;undoFn?.();undoFn=null}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b.dataset.id)});
