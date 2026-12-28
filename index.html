@@ -407,13 +407,14 @@ function history_(){
   if(document.activeElement!==$('hfrom'))$('hfrom').value=a;if(document.activeElement!==$('hto'))$('hto').value=b;
   const by=AK.map(k=>[AR[k],L.filter(e=>ar(e.i)===k).length]).filter(x=>x[1]).map(x=>x.join(' ')).join(', ');
   $('hsum').textContent=L.length?`${L.length===1?'1 tarefa':L.length+' tarefas'}, ${dur(L.reduce((s,e)=>s+e.min,0))} previstos. ${by}.`:a&&b&&a>b?'A data inicial está depois da final.':hm_==='f'?'Nenhuma tarefa feita nesse período.':hm_==='p'?'Nada pendente nesse período.':'Nenhuma tarefa nesse período.';
-  $('hexp').hidden=!L.length;
+  $('hexp').textContent=L.length?'Exportar esta lista':'Exportar todas as tarefas';
   const g=[];L.forEach(e=>{if(g.at(-1)?.d!==e.d)g.push({d:e.d,l:[]});g.at(-1).l.push(e)});
   put($('hlist'),(!sel&&L.some(e=>!e.ok)?RM:'')+g.map(x=>{const n=x.l.filter(e=>e.ok).length,p=x.l.length-n,lt=x.d&&x.d<t;
     return`<div class="dh"><h3>${dayName(x.d)}</h3><span class="mute">${[n?n+(n===1?' feita':' feitas'):'',p?p+(lt?(p===1?' atrasada':' atrasadas'):p===1?' pendente':' pendentes'):''].filter(Boolean).join(', ')}</span></div><ul>${x.l.map(e=>sel&&!e.ok?liSel(e.i,`${dur(e.min)}${e.i.time?', '+e.i.time:''}${e.i.rep?', '+rt(e.i):''}`):`<li class="${e.ok?'did':''}">${e.ok?'<span class="ck on" role="img" aria-label="Feita"><i></i></span>':`<button class="ck" data-a="done" data-id="${esc(e.i.id)}" data-v="0" aria-label="Marcar como feita: ${esc(e.i.title)}"><i></i></button>`}<button class="open" data-a="edit" data-id="${esc(e.i.id)}">${esc(e.i.title)}<small>${dur(e.min)}${e.ok&&e.at?', feita às '+hm(e.at):''}${!e.ok&&e.d?(e.i.time?`, ${e.i.time} às ${fim(e.i)}`:', sem hora'):''}${e.i.rep?', '+rt(e.i):''}</small></button><span class="tag" style="--c:var(--${ar(e.i)})">${AR[ar(e.i)]}</span></li>`).join('')}</ul>`}).join(''));
 }
 function exportar(){
-  const L=entries();if(!L.length)return;
+  let L=entries();if(!L.length){hm_='t';HR.t={p:'tudo'};render();L=entries()}
+  if(!L.length){toast('Ainda não há tarefas para exportar.');return}
   const q=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const N=new Date(),quando=br(ymd(N))+' '+hm(N);
   const rows=[['Data','Horário','Situação','Tarefa','Bloco','Feita às','Minutos previstos','Energia','Essencial','Repete','Passos','Exportado em','id']].concat(L.map(e=>[e.d?br(e.d):'',e.i.time||'',e.ok?'Feita':e.d&&e.d<dayOf(0)?'Atrasada':'Pendente',e.i.title,AR[ar(e.i)],e.ok&&e.at?hm(e.at):'',e.min,e.i.eng,e.i.star?'Sim':'',e.i.rep?(e.i.dias?rt(e.i):'Sim'):'',e.i.steps.map(s=>(s.d?'[x] ':'[ ] ')+s.t).join(' | '),quando,e.i.id]));
