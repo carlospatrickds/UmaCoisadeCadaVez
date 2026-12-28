@@ -50,6 +50,7 @@ form{display:grid;grid-template-columns:1fr auto;gap:8px}form .mute{grid-column:
 .areas{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-bottom:10px}.areas button{padding:8px 4px;font-size:14px;background:var(--c)}.areas [aria-pressed=true],#earea [aria-pressed=true]{background:var(--ink)}#earea button:not([aria-pressed=true]){background:var(--c)}
 .blk{background:var(--c);border-radius:22px;padding:12px;margin-top:14px}.bh{display:flex;align-items:center;gap:8px;margin:0 0 10px 4px}.bh h3{flex:1;margin:0;font-size:17px;line-height:1.2}.bh small{display:block;font-size:14px;font-weight:400}.bh button{padding:8px 11px;font-size:14px;flex:none}
 .qt{display:flex;align-items:center;gap:10px;font-weight:500}.qt input{flex:1}.time small{display:block;font-size:13px;font-weight:400;color:var(--mute)}.time{text-align:right;line-height:1.25}.fix{width:100%;margin-top:10px}
+#ideas{margin-top:12px}#ideas summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}#ideas summary::-webkit-details-marker{display:none}#ideas summary::after{content:'mostrar';font-weight:400;font-size:14px;text-decoration:underline;text-underline-offset:3px}#ideas[open] summary::after{content:'esconder'}#ideas button{padding:8px 12px;font-size:15px;background:var(--c)}
 .load{margin-top:14px;font-weight:500}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 li{display:flex;align-items:center;background:var(--card);border-radius:16px;padding:4px 6px 4px 4px}
@@ -66,6 +67,7 @@ li.star{outline:3px solid var(--red)}
 <div class="seg"><button data-a="day" data-v="0">Hoje</button><button data-a="day" data-v="1">Amanhã</button></div>
 <div class="areas" id="areas" role="group" aria-label="Bloco da nova tarefa"></div>
 <form id="fadd"><input id="quick" aria-label="Nova tarefa" placeholder="Nova tarefa" autocomplete="off" enterkeyhint="done" style="grid-column:1/-1"><label for="qtime" class="qt">Horário<input id="qtime" type="time"></label><button class="dark" style="padding:8px 26px">Pôr</button><span class="mute">Sem horário, eu uso o próximo livre. Também dá para escrever: ligar pro banco 14h 20min</span></form>
+<details id="ideas" open><summary></summary><div class="row"></div></details>
 <div id="list"></div>
 </section>
 <section id="cabeca" data-s="cabeca">
@@ -135,7 +137,7 @@ const dayOf=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dur=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?p2(m%60):'')};
 const AR={casa:'Casa',trabalho:'Trabalho',estudo:'Estudo',livre:'Independentes'},AK=Object.keys(AR),ar=i=>AR[i.area]?i.area:'livre';
-const IDEAS={casa:['Lavar a louça 15min','Pôr roupa para lavar 10min','Tirar o lixo 5min','Arrumar só a mesa 10min'],trabalho:['Ver a agenda 5min','Responder e-mails 20min','Tarefa principal 45min','Fechar pendências 15min'],estudo:['Abrir o material 5min','Ler 5 páginas 20min','Fazer exercícios 30min','Revisar anotações 15min'],livre:['Tomar remédio 5min','Beber água 5min','Almoçar com calma 30min','Responder uma mensagem 5min']};
+const IDEAS={casa:['Guardar pratos 10min','Fazer comida 45min','Pôr almoço 15min','Lavar banheiros 40min','Passar rodo na casa 20min','Lavar roupas 20min','Fazer compras 60min','Pagar contas da casa 15min'],trabalho:['Ver a agenda 5min','Responder e-mails 20min','Tarefa principal 45min','Fechar pendências 15min'],estudo:['Abrir o material 5min','Ler 5 páginas 20min','Fazer exercícios 30min','Revisar anotações 15min'],livre:['Tomar remédio 5min','Beber água 5min','Almoçar com calma 30min','Responder uma mensagem 5min']};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let D={items:{}},tab='agora',day=0,pick=null,cur=null,undoFn=null,toastT,err=false,rang=null,ac=null,loaded=false,area='casa',bed=null;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.items)D=s}catch{}
@@ -255,6 +257,11 @@ function now(){
 const li=(i,n)=>{const d=n!=null&&isDone(i,dayOf(n)),k=i.steps.filter(s=>s.d).length;
   return`<li class="${d?'did':i.star&&n!=null?'star':''}">${n!=null?`<button class="ck ${d?'on':''}" data-a="done" data-id="${i.id}" data-v="${n}" aria-label="${d?'Desmarcar':'Marcar como feita'}: ${esc(i.title)}"><i></i></button>`:''}<button class="open" data-a="edit" data-id="${i.id}"${n==null?' style="padding-left:14px"':''}>${esc(i.title)}${d?'':`<small>${dur(i.min)}, ${i.eng}${i.steps.length?`, ${k} de ${i.steps.length} passos`:''}${i.rep?', todo dia':''}</small>`}</button>${n==null?`<button class="soft" data-a="to" data-id="${i.id}" data-v="0">Hoje</button><button data-a="to" data-id="${i.id}" data-v="1" style="padding:8px">Amanhã</button>`:d?'':`<span class="time">${i.time?`${i.time}<small>até ${fim(i)}</small>`:'<small>Sem horário</small>'}</span>`}</li>`};
 const passed=()=>open(0).filter(i=>i.auto&&!i.rep&&i.time&&tm(i.time)+i.min<nowM()&&timer()?.task!==i.id).sort((a,b)=>tm(a.time)-tm(b.time));
+function ideas(){
+  const has=of(day).map(i=>i.title.toLowerCase()),l=IDEAS[area].filter(s=>!has.includes(parse(s).title.toLowerCase())),e=$('ideas');
+  e.hidden=!l.length;put(e.firstElementChild,'Ideias para '+AR[area]);
+  put(e.lastElementChild,l.map(s=>`<button data-a="chip" data-v="${s}" style="--c:var(--${area})">${parse(s).title}</button>`).join(''));
+}
 function list(){
   const all=of(day),o=open(day),dn=all.filter(i=>!o.includes(i)),lt=day?[]:late();
   let h='';
@@ -265,7 +272,7 @@ function list(){
     if(ps.length)h+=`<button class="fix" data-a="reorg">${ps.length===1?'1 passou':ps.length+' passaram'} da hora. Reorganizar a partir de agora</button>`;
     if(no)h+=`<button class="fix" data-a="gaps">Dar horário ${no===1?'à tarefa que falta':'às '+no+' que faltam'}</button>`;
     if(!o.some(i=>i.star))h+='<p class="mute">Se só der para fazer uma, qual seria? Toque nela e marque como essencial.</p>';
-  }else if(!all.length)h+=`<div class="none"><h2>${day?'Amanhã':'Hoje'} ainda está livre</h2><p style="margin-top:6px">Três coisas já fazem um bom dia. Escolha um bloco acima e toque numa ideia, ou escreva a sua.</p><div class="row">${IDEAS[area].map(s=>`<button data-a="chip" data-v="${s}">${s.replace(/ \d+min/,'')}</button>`).join('')}</div></div>`;
+  }else if(!all.length)h+=`<div class="none"><h2>${day?'Amanhã':'Hoje'} ainda está livre</h2><p style="margin-top:6px">Três coisas já fazem um bom dia. Escolha um bloco e toque numa ideia, ou escreva a sua.</p></div>`;
   const g=(t,l)=>l.length?`<h3>${t}</h3><ul>${l.map(i=>li(i,day)).join('')}</ul>`:'';
   const at=a=>bt(a)?tm(bt(a)):Math.min(1e4,...o.filter(i=>ar(i)===a&&i.time).map(i=>tm(i.time)));
   h+=AK.slice().sort((a,b)=>at(a)-at(b)).map(a=>{const l=inner(o.filter(i=>ar(i)===a));if(!l.length)return'';const t=bt(a);
@@ -280,7 +287,7 @@ function render(){
   put($('areas'),AK.map(a=>`<button data-a="area" data-v="${a}" style="--c:var(--${a})" aria-pressed="${a===area}">${AR[a]}</button>`).join(''));
   const n=inbox();$('navin').textContent='Cabeça'+(n.length?` (${n.length})`:'');
   put($('inbox'),n.length?`<h3>Guardadas</h3><ul>${n.map(i=>li(i)).join('')}</ul>`:'');
-  now();list();history_();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
+  now();ideas();list();history_();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
 }
 /* histórico */
 let hm_='f';const HR={f:{p:'7'},p:{p:'tudo'},t:{p:'tudo'}};
@@ -430,7 +437,7 @@ const A={
   late:v=>{const l=late().map(i=>i.id);withUndo(l,v==='hoje'?'Trazidas para hoje.':'Guardadas na Cabeça.',()=>l.forEach(id=>upd(id,o=>{o.date=v==='hoje'?dayOf(0):null;fit(o,true)})))},
   gaps:()=>{const l=open(day).filter(i=>!i.time);withUndo(l.map(i=>i.id),'Horários marcados.',()=>l.forEach(i=>upd(i.id,o=>fit(o))));if(open(day).some(i=>!i.time))toast('Algumas não cabem mais nesse dia.')},
   reorg:()=>{const l=passed();withUndo(l.map(i=>i.id),'Reorganizei a partir de agora.',()=>{l.forEach(i=>upd(i.id,o=>{o.time=null}));l.forEach(i=>upd(i.id,o=>fit(o)))})},
-  chip:v=>add(v,dayOf(day),{eng:'leve',area}),
+  chip:v=>{const m=parse(v).min,h=$('qtime').value,x={eng:m<=15?'leve':'média',area};if(h)x.time=h;$('qtime').value='';const o=add(v,dayOf(day),x);if(o.time)toast(`${o.title}: marquei para ${o.time}.`,()=>del(o.id))},
   area:v=>{area=v;render()},earea:v=>upd(cur,o=>{o.area=v}),
   bgo:v=>{if(timer()&&ar(T(timer().task))!==v)stop();D.blk=v;pick=null;mirror();tab='agora';scrollTo(0,0);render()},bout:()=>{D.blk=null;pick=null;mirror();render()},
   btime:v=>{bed=v;$('bname').textContent='Bloco '+AR[v];$('btime').value=bt(v)||'';$('bdlg').showModal()},bclear:()=>{setB(null);shut()},
@@ -455,6 +462,8 @@ $('hfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.valu
 ['hfrom','hto'].forEach(k=>$(k).addEventListener('change',()=>{HR[hm_]={p:'x',a:$('hfrom').value,b:$('hto').value};render()}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 navigator.storage?.persist?.().catch(()=>{});
+try{$('ideas').open=localStorage.getItem(KEY+'-ideias')!=='0'}catch{}
+$('ideas').addEventListener('toggle',()=>{try{localStorage.setItem(KEY+'-ideias',$('ideas').open?'1':'0')}catch{}});
 mirror();first();render();setInterval(tick,500);setInterval(render,30000);
 }
 </script>
