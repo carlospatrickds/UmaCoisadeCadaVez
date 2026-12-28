@@ -128,7 +128,8 @@ li.star{outline:3px solid var(--red)}
 <style>
 nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px 14px;background:var(--bg);border-top:2px solid var(--line)}
 nav button{background:none;padding:8px 2px;font-size:15px;white-space:nowrap}nav [aria-pressed=true]{background:var(--ink)}
-#fbar{align-items:center;font-weight:500}.vago{border:3px dashed var(--red);border-radius:16px;padding:10px 12px;margin:8px 0 0 56px}.vago .row{margin-top:8px}.vago button{padding:8px 12px;background:var(--red);color:var(--onred)}.enc{flex:none;padding:8px 12px;font-size:14px}.ag span.open{font-weight:500}.lnk{padding:4px 0;min-height:36px;font-size:14px}
+#fbar{align-items:center;font-weight:500}.bate{background:var(--card);border:3px solid var(--red);border-radius:16px;padding:12px;margin-top:12px}.bate .row{margin-top:8px}.bate button{background:var(--soft);padding:8px 14px}
+.vago{border:3px dashed var(--red);border-radius:16px;padding:10px 12px;margin:8px 0 0 56px}.vago .row{margin-top:8px}.vago button{padding:8px 12px;background:var(--red);color:var(--onred)}.enc{flex:none;padding:8px 12px;font-size:14px}.ag span.open{font-weight:500}.lnk{padding:4px 0;min-height:36px;font-size:14px}
 #sbar,#fbar{position:fixed;left:0;right:0;bottom:0;z-index:2;display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 16px 18px;background:var(--bg);border-top:2px solid var(--line)}#sbar .go:disabled{opacity:.55;cursor:default}#sbar button{min-height:52px}
 .sq i{border-radius:8px}.sq.on i{background:var(--red);border-color:var(--red);box-shadow:none}.rm{padding:8px 0}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;margin:auto;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 18px;font-weight:500}#toast button{color:var(--ink);flex:none}
@@ -154,6 +155,7 @@ dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuc
 <h3>Quanto tempo leva?</h3><div class="row" id="emin"></div>
 <h3>Quanta energia pede?</h3><div class="row" id="eeng"></div>
 <div class="de"><label for="edate">Dia<input id="edate" type="date"></label><label for="etime">Hora<input id="etime" type="time"></label></div>
+<div id="ebate"></div>
 <h3>Repetir</h3><div id="erep"></div>
 <h3>Mais</h3><div class="row" id="emore"></div>
 <button class="go" data-a="close" style="width:100%;margin-top:22px;min-height:54px">Pronto</button></dialog>
@@ -163,6 +165,7 @@ dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuc
 <h3><label for="qini">A que horas? Pode deixar sem hora</label></h3><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="qini" type="time"><button data-a="qsem">Sem hora</button></div><p class="mute" style="margin-top:6px">Sem hora, vai para o fim do dia. Depois você encaixa num intervalo.</p>
 <h3>Quanto tempo leva?</h3><div class="row" id="qmin"></div><label for="qout" class="qt" style="margin-top:8px">Outro, em minutos<input id="qout" type="number" inputmode="numeric" min="1" max="180"></label>
 <h3>Repetir</h3><div id="qrep"></div>
+<div id="qbate"></div>
 <p id="qerr" role="alert" style="margin-top:12px;font-weight:500"></p>
 <button class="go" data-a="qok" style="width:100%;margin-top:8px;min-height:54px">Pôr na agenda</button><button class="bare" data-a="close" style="margin-top:6px">Cancelar</button></dialog>
 <dialog id="ndlg" aria-labelledby="nh"><h2 id="nh">Qual nome uso nesses atalhos?</h2><p style="margin:6px 0 14px">Fica guardado só neste aparelho. Não vai para o código, que é público.</p><form id="fname"><input id="nome" aria-label="Nome" maxlength="40" autocomplete="off"><button class="dark">Salvar</button></form><button class="bare" data-a="close" style="margin-top:10px">Cancelar</button></dialog>
@@ -215,10 +218,32 @@ const blocks=()=>AK.slice().sort((a,b)=>(bt(a)?tm(bt(a)):1e4)-(bt(b)?tm(bt(b)):1
 const occ=(d,skip)=>tasks().filter(i=>i.time&&i.id!==skip&&(i.rep?cai(i,d)&&!isDone(i,d):!i.done&&i.date===d)).map(i=>[tm(i.time),tm(i.time)+i.min]).sort((a,b)=>a[0]-b[0]);
 /* horas em que o dia acontece: fora delas nada é oferecido */
 let DIA=['07:00','22:00'];try{const v=JSON.parse(localStorage.getItem(KEY+'-dia'));if(v?.length===2&&v.every(x=>/^\d\d:\d\d$/.test(x))&&v[0]<v[1])DIA=v}catch{}
-function livres(d,min,skip){
+/* tarefas que podem cair no mesmo dia que esta, contando as repetições */
+const WT=[0,1,2,3,4,5,6];
+function vizinhas(o){
+  return tasks().filter(i=>i.id!==o.id&&i.time&&i.date&&!i.fim&&(i.rep||!i.done)&&(
+    o.rep&&i.rep?(o.dias||WT).some(k=>(i.dias||WT).includes(k)):
+    o.rep?i.date>=o.date&&i.date>=dayOf(0)&&(o.dias||WT).includes(wd(i.date)):
+    i.rep?cai(i,o.date)&&!isDone(i,o.date):i.date===o.date));
+}
+const choques=o=>!o.time||!o.date||o.date<dayOf(0)&&!o.rep?[]:vizinhas(o).filter(i=>tm(i.time)<tm(o.time)+o.min&&tm(o.time)<tm(i.time)+i.min).sort((a,b)=>tm(a.time)-tm(b.time));
+/* onde cabe: as horas livres mais perto da que foi pedida, e o próximo dia com aquela hora livre */
+function sugere(o){
+  const q=tm(o.time),L=livres(o.date,o.min,o.id,o),c=new Set();
+  L.forEach(([a,b])=>c.add(Math.min(Math.max(q,a),b-o.min)));
+  const l=[...c].sort((a,b)=>Math.abs(a-q)-Math.abs(b-q)).slice(0,4).sort((a,b)=>a-b).map(m=>({t:h5(m),d:o.date,x:h5(m)}));
+  if(!o.rep)for(let n=1;n<15;n++){const d=dayOf(diff(o.date)+n);if(!choques({...o,date:d}).length){const y=diff(d);l.push({t:o.time,d,x:(y===1?'Amanhã':WD[wd(d)]+', '+br(d).slice(0,5))+' às '+o.time});break}}
+  return l;
+}
+function choqueHtml(o,ctx){
+  const c=choques(o);if(!c.length)return'';const l=sugere(o);
+  return`<div class="bate" role="alert"><b>${esc(h5(tm(o.time)))} às ${h5(Math.min(1439,tm(o.time)+o.min))} já está ocupado.</b><br>${c.map(i=>`${esc(i.title)}, ${i.time} às ${fim(i)}${i.rep?' ('+rt(i)+')':''}`).join('<br>')}<p style="margin-top:10px">${l.some(x=>x.d===o.date)?'Cabe às:':`Não há outro intervalo de ${dur(o.min)} ${o.rep?'livre em todos esses dias':'nesse dia'}.`}</p><div class="row">${l.map(x=>`<button type="button" data-a="cabe" data-v="${ctx}|${x.t}|${x.d}">${x.x}</button>`).join('')}<button type="button" data-a="cabe" data-v="${ctx}||${o.date}">Deixar sem hora</button></div></div>`;
+}
+function livres(d,min,skip,o){
   let a=tm(DIA[0]);const z=tm(DIA[1]),l=[];if(d<dayOf(0))return l;
-  if(d===dayOf(0))a=Math.max(a,Math.ceil(nowM()/5)*5);
-  for(const[x,y]of[...occ(d,skip),[z,z]]){const e=Math.min(x,z);if(e-a>=min)l.push([a,e]);a=Math.max(a,y)}
+  if(d===dayOf(0)&&!(o||T(skip))?.rep)a=Math.max(a,Math.ceil(nowM()/5)*5);
+  o=o||T(skip);const oc=o?.rep?vizinhas(o).map(i=>[tm(i.time),tm(i.time)+i.min]).sort((p,q)=>p[0]-q[0]):occ(d,skip);
+  for(const[x,y]of[...oc,[z,z]]){const e=Math.min(x,z);if(e-a>=min)l.push([a,e]);a=Math.max(a,y)}
   return l;
 }
 /* hora que o app escolheu numa versão antiga não vale mais */
@@ -329,8 +354,8 @@ function ideas(){
 }
 const addAuto=()=>{$('addbox').open=!of(day).length};
 function horas(o){
-  const w=inner(o.filter(i=>i.time)),no=inner(o.filter(i=>!i.time)),n=nowM();let end=null,h='',mark=day!==0;
-  const card=(i,x)=>`<ul style="--c:var(--${ar(i)})">${sel?liSel(i,`${dur(i.min)}, ${AR[ar(i)]}${i.rep?', '+rt(i):''}`):`<li class="${i.star?'star':''}"><button class="ck" data-a="done" data-id="${i.id}" data-v="${day}" aria-label="Marcar como feita: ${esc(i.title)}"><i></i></button><button class="open" data-a="edit" data-id="${i.id}">${esc(i.title)}<small style="color:inherit">${x}${AR[ar(i)]}${i.rep?', '+rt(i):''}${i.steps.length?`, ${i.steps.filter(s=>s.d).length} de ${i.steps.length} passos`:''}</small></button>${i.time||day<0?'':`<button class="enc" data-a="enc" data-id="${i.id}">Encaixar</button>`}</li>`}</ul>`;
+  const w=inner(o.filter(i=>i.time)),no=inner(o.filter(i=>!i.time)),n=nowM();let end=null,ult=null,h='',mark=day!==0;
+  const card=(i,x,bt2)=>`<ul style="--c:var(--${ar(i)})">${sel?liSel(i,`${dur(i.min)}, ${AR[ar(i)]}${i.rep?', '+rt(i):''}`):`<li class="${i.star?'star':''}"><button class="ck" data-a="done" data-id="${i.id}" data-v="${day}" aria-label="Marcar como feita: ${esc(i.title)}"><i></i></button><button class="open" data-a="edit" data-id="${i.id}">${esc(i.title)}<small style="color:inherit">${x}${AR[ar(i)]}${i.rep?', '+rt(i):''}${i.steps.length?`, ${i.steps.filter(s=>s.d).length} de ${i.steps.length} passos`:''}</small></button>${(i.time&&!bt2)||day<0?'':`<button class="enc" data-a="enc" data-id="${i.id}">Encaixar</button>`}</li>`}</ul>`;
   const line=()=>{mark=true;return`<div class="nowl">Agora, ${h5(n)}</div>`};
   if(enc){
     const x=T(enc),G=livres(dayOf(day),x.min,enc),P=w.filter(i=>i.id!==enc).map(i=>[tm(i.time),`<div class="ag"><span>${i.time}</span><ul style="--c:var(--${ar(i)})"><li><span class="open">${esc(i.title)}<small style="color:inherit">até ${fim(i)}, ${AR[ar(i)]}</small></span></li></ul></div>`]);
@@ -341,7 +366,7 @@ function horas(o){
   w.forEach(i=>{const a=tm(i.time);
     let z=end;if(!mark&&a>n){h+=line();z=Math.max(end??n,n,tm(DIA[0]))}
     if(z!=null&&a-z>=30)h+=`<div class="gap">${dur(a-z)} livre</div>`;
-    h+=`<div class="ag"><span>${i.time}</span>${card(i,`até ${fim(i)}${end!=null&&a<end?', bate com outra':''}, `)}</div>`;end=Math.max(end??0,a+i.min)});
+    h+=`<div class="ag"><span>${i.time}</span>${card(i,`até ${fim(i)}${end!=null&&a<end?', bate com '+esc(ult.title):''}, `,end!=null&&a<end)}</div>`;if(end==null||a+i.min>=end)ult=i;end=Math.max(end??0,a+i.min)});
   if(w.length&&!mark)h+=line();
   if(no.length)h+='<h3>No fim do dia, sem hora</h3>'+no.map(i=>`<div style="margin-top:8px">${card(i,dur(i.min)+', ')}</div>`).join('');
   return h;
@@ -516,7 +541,8 @@ function planejar(title,o){
 const QM=[10,15,20,30,45,60,90,120];
 const mudaDias=(d,v)=>(v==='todo'?[0,1,2,3,4,5,6]:v==='util'?[1,2,3,4,5]:v==='nao'?[]:d.includes(+v)?d.filter(x=>x!==+v):d.concat(+v)).sort();
 const diasHtml=(a,d)=>{const c=(v,x,on)=>`<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${on}">${x}</button>`;return'<div class="dias">'+WD.map((w,k)=>c(k,w,d.includes(k))).join('')+'</div><div class="row">'+c('util','Seg a sex',d.join()==='1,2,3,4,5')+c('todo','Todo dia',d.length===7)+c('nao','Não repetir',!d.length)+'</div>'};
-function atalho(){if(Q.min)$('qerr').textContent='';put($('qdias2'),[0,1].map(n=>`<button data-a="qdia" data-v="${n}" aria-pressed="${$('qdia').value===dayOf(n)}">${n?'Amanhã':'Hoje'}</button>`).join(''));put($('qmin'),QM.map(m=>`<button data-a="qmin" data-v="${m}" aria-pressed="${Q.min===m}">${dur(m)}</button>`).join(''));put($('qrep'),diasHtml('qdias',Q.dias))}
+const qo=()=>({id:Q.id||'~',date:$('qdia').value,time:$('qini').value||null,min:Q.min||5,rep:Q.dias.length>0,dias:Q.dias.length%7?Q.dias:null});
+function atalho(){if(Q.min)$('qerr').textContent='';put($('qbate'),choqueHtml(qo(),'q'));put($('qdias2'),[0,1].map(n=>`<button data-a="qdia" data-v="${n}" aria-pressed="${$('qdia').value===dayOf(n)}">${n?'Amanhã':'Hoje'}</button>`).join(''));put($('qmin'),QM.map(m=>`<button data-a="qmin" data-v="${m}" aria-pressed="${Q.min===m}">${dur(m)}</button>`).join(''));put($('qrep'),diasHtml('qdias',Q.dias))}
 /* quadro: a fazer, fazendo, feito */
 const doing=(i,d)=>i.doing===d;
 function move(id,c){
@@ -573,10 +599,17 @@ function vozTela(){
   $('ouvx').textContent=[REC.text,REC.seg].filter(Boolean).join('\n')||'Pode falar.';
 }
 function linhasIdeias(t){return t.split('\n').map(x=>x.trim()).filter(Boolean)}
+let EP=null;
+const CP=['date','time','min','rep','dias','fim','done','auto'];
+function muda(f){
+  const o={...clone(T(cur)),...(EP||{})};f(o);
+  if(choques(o).length){EP=Object.fromEntries(CP.map(k=>[k,o[k]??null]));editor();$('ebate').scrollIntoView({block:'nearest'})}else{EP=null;save(o)}
+}
 function editor(){
-  const i=T(cur),ch=(a,v,x,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${x}</button>`;
+  const i=EP?{...T(cur),...EP}:T(cur),ch=(a,v,x,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${x}</button>`;
   if(document.activeElement!==$('etitle'))$('etitle').value=i.title;
   if(document.activeElement!==$('etime'))$('etime').value=i.time||'';
+  put($('ebate'),EP?choqueHtml(i,'e')+'<p class="mute" style="margin-top:6px">Ainda não gravei essa mudança.</p>':'');
   put($('esteps'),i.steps.map((s,k)=>`<div class="st"><button class="ck ${s.d?'on':''}" data-a="step" data-id="${cur}" data-v="${k}" aria-label="Marcar passo: ${esc(s.t)}"><i></i></button><span>${esc(s.t)}</span><button class="x" data-a="xstep" data-v="${k}" aria-label="Tirar passo: ${esc(s.t)}">Tirar</button></div>`).join(''));
   put($('earea'),AK.map(a=>`<button data-a="earea" data-v="${a}" style="--c:var(--${a})" aria-pressed="${a===ar(i)}">${AR[a]}</button>`).join(''));
   if(document.activeElement!==$('edate'))$('edate').value=i.date||'';
@@ -587,10 +620,10 @@ function editor(){
   put($('eeng'),['leve','média','pesada'].map(e=>ch('eng',e,e[0].toUpperCase()+e.slice(1),i.eng===e)).join(''));
   put($('emore'),ch('star','','Essencial',i.star)+(i.rep?'':ch('move','0','Hoje',i.date===dayOf(0))+ch('move','1','Amanhã',i.date===dayOf(1))+ch('move','x','Guardar na Cabeça',!i.date))+(i.date&&!i.done?`<button data-a="enc" data-id="${i.id}">${i.time?'Mudar de intervalo':'Encaixar num intervalo'}</button>`:'')+(i.time?'<button data-a="semh">Deixar sem hora</button>':'')+'<button data-a="del">Remover</button>');
 }
-function edit(id,focus){cur=id;$('estep').value='';editor();if(!$('edit').open)$('edit').showModal();if(focus)$('estep').focus();else $('edit').scrollTop=0}
+function edit(id,focus){cur=id;EP=null;$('estep').value='';editor();if(!$('edit').open)$('edit').showModal();if(focus)$('estep').focus();else $('edit').scrollTop=0}
 const askName=()=>{$('nome').value=nome;$('ndlg').showModal();$('nome').focus()};
 const shut=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
-$('edit').addEventListener('close',()=>{cur=null});
+$('edit').addEventListener('close',()=>{const i=cur&&T(cur);if(EP&&i)toast('Não mudei o horário de '+i.title+', porque batia com outra tarefa.');EP=null;cur=null});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 const A={
   tab:v=>{if(v!=='cabeca')parar();tab=v;sel=null;enc=null;scrollTo(0,0);render()},day:v=>{day=+v;sel=null;addAuto();render()},
@@ -618,13 +651,14 @@ const A={
   to:(v,id)=>{const i=T(id);planejar(i.title,{id,min:null,time:i.time});$('qdia').value=dayOf(+v);atalho()},
   late:v=>{const l=late().map(i=>i.id);withUndo(l,v==='hoje'?'Trazidas para hoje.':'Guardadas na Cabeça.',()=>l.forEach(id=>upd(id,o=>{o.date=v==='hoje'?dayOf(0):null;o.time=null})))},
   reorg:()=>{const l=passed();withUndo(l.map(i=>i.id),'Foram para o fim do dia, sem hora.',()=>l.forEach(i=>upd(i.id,o=>{o.time=null})))},
-  enc:(v,id)=>{shut();enc=id;sel=null;$('toast').hidden=true;tab='dia';if(T(id).date&&!T(id).rep)day=Math.max(0,diff(T(id).date));render();$('list').scrollIntoView({block:'start'})},encx:()=>{enc=null;render()},
+  enc:(v,id)=>{EP=null;shut();enc=id;sel=null;$('toast').hidden=true;tab='dia';if(T(id).date&&!T(id).rep)day=Math.max(0,diff(T(id).date));render();$('list').scrollIntoView({block:'start'})},encx:()=>{enc=null;render()},
   encok:v=>{const id=enc,d=dayOf(day);enc=null;withUndo([id],`${T(id).title}: ${v} às ${h5(tm(v)+T(id).min)}.`,()=>upd(id,o=>{o.time=v;if(!o.rep)o.date=d}))},
-  semh:()=>{const id=cur;shut();withUndo([id],'Foi para o fim do dia, sem hora.',()=>upd(id,o=>{o.time=null}))},
+  cabe:v=>{const[c,t,d]=v.split('|');document.activeElement?.blur();if(c==='q'){$('qini').value=t;$('qdia').value=d;atalho()}else muda(o=>{o.time=t||null;if(!o.rep)o.date=d})},
+  semh:()=>{const id=cur;EP=null;shut();withUndo([id],'Foi para o fim do dia, sem hora.',()=>upd(id,o=>{o.time=null}))},
   dia:()=>{$('d1').value=DIA[0];$('d2').value=DIA[1];$('derr').textContent='';$('ddlg').showModal()},
   diaok:()=>{const a=$('d1').value,b=$('d2').value;if(!a||!b||a>=b){$('derr').textContent='A hora de começar precisa vir antes da de terminar.';return}DIA=[a,b];try{localStorage.setItem(KEY+'-dia',JSON.stringify(DIA))}catch{}shut();render()},
   nome:()=>{espera=null;askName()},view:v=>{view=v;try{localStorage.setItem(KEY+'-ver',v)}catch{}$('addbox').open=false;render();$('vw').scrollIntoView({block:'nearest'})},wk:v=>{day+=+v;sel=null;addAuto();render()},
-  dias:v=>upd(cur,o=>{const d=mudaDias(o.rep?(o.dias||[0,1,2,3,4,5,6]):[],v);
+  dias:v=>muda(o=>{const d=mudaDias(o.rep?(o.dias||[0,1,2,3,4,5,6]):[],v);
     o.rep=d.length>0;o.dias=d.length===7?null:d;o.fim=false;if(o.rep){o.done=null;o.date=o.date||dayOf(0)}else if(o.date<dayOf(0))o.date=dayOf(0)}),
   chip:v=>{if(v.includes('{nome}')&&!nome){espera=v;askName();return}const m=ATL[v]||{};const t=v.replace('{nome}',nome),ja=of(Math.max(0,day)).some(i=>i.title===t&&i.time===m.time);planejar(t,{v,min:m.min,time:ja?null:m.time})},
   qmin:v=>{Q.min=+v;$('qout').value='';atalho()},qdias:v=>{Q.dias=mudaDias(Q.dias,v);atalho()},
@@ -632,6 +666,7 @@ const A={
   qsem:()=>{$('qini').value='';atalho()},
   qok:()=>{const h=$('qini').value||null,d=$('qdia').value,no=[!d&&'o dia',!Q.min&&'quanto tempo leva'].filter(Boolean);
     if(no.length||d<dayOf(0)){$('qerr').textContent=no.length?'Falta '+no.join(' e ')+'.':'Esse dia já passou.';return}
+    if(choques(qo()).length){atalho();$('qerr').textContent='Escolha um horário livre antes de pôr na agenda.';$('qbate').scrollIntoView({block:'nearest'});return}
     if(Q.v){ATL[Q.v]={min:Q.min,time:h};try{localStorage.setItem(KEY+'-atalhos',JSON.stringify(ATL))}catch{}}
     shut();day=diff(d);sel=null;const rp={rep:Q.dias.length>0,dias:Q.dias.length%7?Q.dias:null},old=Q.id&&T(Q.id)?clone(T(Q.id)):null;const o=old?upd(Q.id,o=>Object.assign(o,{date:d,time:h,min:Q.min,auto:false},rp)):add(Q.title,d,{title:Q.title,min:Q.min,time:h,area,...rp});
     const q=dayName(d);toast(`${o.title}: planejada para ${day===0?'hoje':day===1?'amanhã':q.charAt(0).toLowerCase()+q.slice(1)}, ${o.time?`${o.time} às ${fim(o)}`:dur(o.min)+' sem hora'}.`,()=>old?save(old):del(o.id))},
@@ -639,9 +674,9 @@ const A={
   area:v=>{area=v;render()},earea:v=>upd(cur,o=>{o.area=v}),
   bgo:v=>{if(timer()&&ar(T(timer().task))!==v)stop();D.blk=v;pick=null;mirror();tab='agora';scrollTo(0,0);render()},bout:()=>{D.blk=null;pick=null;mirror();render()},
   btime:v=>{bed=v;$('bname').textContent='Bloco '+AR[v];$('btime').value=bt(v)||'';$('bdlg').showModal()},bclear:()=>{setB(null);shut()},
-  xstep:v=>upd(cur,o=>{o.steps.splice(v,1)}),min:v=>upd(cur,o=>{o.min=+v}),eng:v=>upd(cur,o=>{o.eng=v}),
+  xstep:v=>upd(cur,o=>{o.steps.splice(v,1)}),min:v=>muda(o=>{o.min=+v}),eng:v=>upd(cur,o=>{o.eng=v}),
   star:()=>{const c=T(cur);if(!c.star)tasks().filter(i=>i.star&&i.date===c.date&&!i.done&&!i.rep).forEach(i=>upd(i.id,o=>{o.star=false}));upd(cur,o=>{o.star=!o.star})},
-  move:v=>upd(cur,o=>{o.date=v==='x'?null:dayOf(+v);o.done=null;fit(o)}),
+  move:v=>muda(o=>{o.date=v==='x'?null:dayOf(+v);o.done=null;fit(o)}),
 
   del:()=>{const id=cur;shut();if(!T(id).fim){remover([id],'Removida.');return}withUndo([id],'Apagada.',()=>del(id))},
   undo:()=>{$('toast').hidden=true;undoFn?.();undoFn=null}
@@ -651,14 +686,14 @@ const setB=t=>{const o=clone(D.items.blocks||{id:'blocks',kind:'blocks',time:{}}
 $('btime').addEventListener('change',e=>setB(e.target.value||null));
 const sub=(f,g)=>$(f).addEventListener('submit',e=>{e.preventDefault();g()});
 sub('fadd',()=>{const s=$('quick').value.trim();if(!s)return;$('quick').value='';$('quick').blur();const p=parse(s);planejar(p.title,{min:p.dm,time:p.time})});
-$('qdia').addEventListener('change',atalho);
+$('qdia').addEventListener('change',atalho);$('qini').addEventListener('change',atalho);
 sub('fname',()=>{const v=$('nome').value.trim();if(!v)return;nome=v;try{localStorage.setItem(KEY+'-nome',v)}catch{}shut();render();if(espera){const e=espera;espera=null;A.chip(e)}});
 sub('fdump',()=>{const l=$('dump').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!l.length)return;$('dump').value='';l.reverse().forEach(s=>add(s,null));toast(l.length===1?'Guardei. Pode esquecer por enquanto.':`Guardei ${l.length} coisas. Pode esquecer por enquanto.`)});
 sub('fstep',()=>{const s=$('estep').value.trim();if(!s)return;$('estep').value='';upd(cur,o=>{o.steps.push({t:s.slice(0,160),d:false})})});
 $('etitle').addEventListener('change',e=>{const s=e.target.value.trim();if(cur&&s)upd(cur,o=>{o.title=s.slice(0,200)})});
-$('edate').addEventListener('change',e=>{const v=e.target.value;if(cur&&(v||!T(cur).rep))upd(cur,o=>{o.date=v||null;if(!o.rep)o.done=null;fit(o)})});
+$('edate').addEventListener('change',e=>{const v=e.target.value;if(cur&&(v||!T(cur).rep))muda(o=>{o.date=v||null;if(!o.rep)o.done=null;fit(o)})});
 $('goto').addEventListener('change',e=>{const v=e.target.value;if(v){day=diff(v);sel=null;addAuto();render()}});
-$('etime').addEventListener('change',e=>{if(cur)upd(cur,o=>{o.time=e.target.value||null;o.auto=false})});
+$('etime').addEventListener('change',e=>{if(cur)muda(o=>{o.time=e.target.value||null;o.auto=false})});
 $('hfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)carregar(f)});
 ['hfrom','hto'].forEach(k=>$(k).addEventListener('change',()=>{HR[hm_]={p:'x',a:$('hfrom').value,b:$('hto').value};render()}));
 $('qout').addEventListener('input',e=>{const m=Math.round(+e.target.value);Q.min=m>=1&&m<=180?m:null;atalho()});
