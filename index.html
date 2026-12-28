@@ -137,7 +137,7 @@ const dayOf=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dur=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?p2(m%60):'')};
 const AR={casa:'Casa',trabalho:'Trabalho',estudo:'Estudo',livre:'Independentes'},AK=Object.keys(AR),ar=i=>AR[i.area]?i.area:'livre';
-const IDEAS={casa:['Guardar pratos 10min','Fazer comida 45min','Pôr almoço 15min','Lavar banheiros 40min','Passar rodo na casa 20min','Lavar roupas 20min','Fazer compras 60min','Pagar contas da casa 15min'],trabalho:['Ver a agenda 5min','Responder e-mails 20min','Tarefa principal 45min','Fechar pendências 15min'],estudo:['Abrir o material 5min','Ler 5 páginas 20min','Fazer exercícios 30min','Revisar anotações 15min'],livre:['Tomar remédio 5min','Beber água 5min','Almoçar com calma 30min','Responder uma mensagem 5min']};
+const IDEAS={casa:['Guardar pratos 10min','Fazer comida 45min','Pôr almoço 15min','Lavar banheiros 40min','Passar rodo na casa 20min','Lavar roupas 20min','Fazer compras 60min','Pagar contas da casa 15min'],trabalho:['Ajustar códigos 45min','Fazer cálculos 30min','Reunião 60min','Ajustar planilha 30min'],estudo:['Abrir o material 5min','Ler 5 páginas 20min','Fazer exercícios 30min','Revisar anotações 15min'],livre:['Tomar remédio 5min','Beber água 5min','Almoçar com calma 30min','Responder uma mensagem 5min']};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let D={items:{}},tab='agora',day=0,pick=null,cur=null,undoFn=null,toastT,err=false,rang=null,ac=null,loaded=false,area='casa',bed=null;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.items)D=s}catch{}
