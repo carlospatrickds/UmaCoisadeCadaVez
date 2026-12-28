@@ -72,11 +72,30 @@ li.star{outline:3px solid var(--red)}
 <form id="fdump" style="grid-template-columns:1fr"><textarea id="dump" rows="4" aria-label="Ideias, uma por linha" placeholder="marcar dentista&#10;presente da Lu&#10;trocar a lâmpada"></textarea><button class="dark">Tirar da cabeça</button></form>
 <div id="inbox"></div>
 </section>
+<style>
+.three{grid-template-columns:repeat(3,1fr)}.three button{padding:8px 4px}
+.de{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.de label{font-size:14px;font-weight:500}.de input{padding:8px 10px;margin-top:2px}
+#hsum{margin:14px 0 10px;font-weight:500}#hexp{width:100%;min-height:52px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 8px}.dh h3{margin:0}.dh h3::first-letter{text-transform:uppercase}
+.tag{flex:none;background:var(--c);border-radius:10px;padding:2px 10px;font-size:14px;margin-right:6px}
+#hlist .did .open{text-decoration:none;color:var(--ink)}
+@media(max-width:999px){main:not([data-t=hist]) #hist{display:none}}
+@media(min-width:1000px){#hist{grid-column:1/-1;max-width:none;margin-top:20px}#hist .seg,#hist .de{max-width:560px}#hexp{max-width:560px}}
+</style>
+<section id="hist" data-s="hist">
+<h2 style="margin-bottom:12px">Histórico</h2>
+<div class="seg three" id="hseg"></div>
+<div class="row" id="hpre"></div>
+<div class="de"><label for="hfrom">De<input type="date" id="hfrom"></label><label for="hto">Até<input type="date" id="hto"></label></div>
+<p id="hsum" role="status"></p>
+<button id="hexp" class="dark" data-a="hexp">Exportar esta lista</button>
+<div id="hlist"></div>
+</section>
 <p id="saved" class="mute" style="text-align:center;margin-top:28px"></p>
 </main>
 <style>
-nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 16px 14px;background:var(--bg);border-top:2px solid var(--line)}
-nav button{background:none;padding:8px 4px}nav [aria-pressed=true]{background:var(--ink)}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px 14px;background:var(--bg);border-top:2px solid var(--line)}
+nav button{background:none;padding:8px 2px;font-size:15px;white-space:nowrap}nav [aria-pressed=true]{background:var(--ink)}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;margin:auto;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 18px;font-weight:500}#toast button{color:var(--ink);flex:none}
 dialog{border:0;border-radius:24px 24px 0 0;margin:auto auto 0;width:100%;max-width:600px;max-height:90%;overflow:auto;background:var(--bg);color:var(--ink);padding:20px 16px 24px}dialog::backdrop{background:#0009}
 dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuck .col button{text-align:left;padding:12px 16px}#stuck small{display:block;font-weight:400;color:var(--mute);font-size:14px}
@@ -84,7 +103,7 @@ dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuc
 @media(max-width:999px){main:not([data-t=agora]) #agora,main:not([data-t=dia]) #dia,main:not([data-t=cabeca]) #cabeca{display:none}}
 @media(min-width:1000px){main{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:36px;align-items:start;padding-top:20px}section{width:100%}#dial{width:100%;max-width:360px}#saved{grid-column:1/-1}nav{display:none}#toast{bottom:20px}}
 </style>
-<nav><button data-a="tab" data-v="agora" id="navnow">Agora</button><button data-a="tab" data-v="dia">Dia</button><button data-a="tab" data-v="cabeca" id="navin">Cabeça</button></nav>
+<nav><button data-a="tab" data-v="agora" id="navnow">Agora</button><button data-a="tab" data-v="dia">Dia</button><button data-a="tab" data-v="cabeca" id="navin">Cabeça</button><button data-a="tab" data-v="hist">Histórico</button></nav>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Desfazer</button></div>
 <dialog id="stuck" aria-labelledby="stt"><h2 id="stt">Travou? Acontece. O que está pegando?</h2><div class="col">
 <button data-a="s5">Não consigo começar<small>Faça só 5 minutos. Depois pode parar.</small></button>
@@ -164,10 +183,10 @@ function toast(m,u){clearTimeout(toastT);undoFn=u;const e=$('toast');e.firstElem
 function withUndo(ids,msg,f){const old=ids.filter(T).map(i=>clone(T(i)));f();toast(msg,()=>old.forEach(save))}
 const praise=['Feito! Menos um.','Boa, essa já foi.','Feito. Respira antes da próxima.','Isso! Conta sim.'];
 function finish(id,n=0){
-  const d=dayOf(n),i=T(id);if(isDone(i,d)){upd(id,o=>{o.done=null;o.last=null});return}
+  const d=dayOf(n),i=T(id);if(isDone(i,d)){upd(id,o=>{o.done=null;if(o.rep){o.hist=(o.hist||[]).filter(h=>h.d!==d);o.last=null}});return}
   withUndo([id,'timer'],praise[Math.floor(Math.random()*4)],()=>{
     if(timer()?.task===id)stop();
-    upd(id,o=>{if(o.rep){o.last=d;o.steps.forEach(s=>s.d=false)}else{o.done=Date.now();o.date=o.date||d}})});
+    upd(id,o=>{if(o.rep){o.last=d;o.hist=(o.hist||[]).filter(h=>h.d!==d).concat({d,at:Date.now(),min:o.min});o.steps.forEach(s=>s.d=false)}else{o.done=Date.now();o.date=o.date||d}})});
   if(pick===id)pick=null;
   if(D.blk&&!inBlk().length){const b=D.blk;D.blk=null;mirror();$('toast').firstElementChild.textContent=`Bloco ${AR[b]} terminado! Faça uma pausa.`}
   render();
@@ -191,7 +210,7 @@ function tick(){
     const l=left(t),s=Math.max(0,Math.ceil(l/1000)),txt=Math.floor(s/60)+':'+p2(s%60);
     dial(Math.max(0,l/6e4),t.total);
     c.textContent=l<=0?'O tempo acabou. Tudo bem se não terminou.':t.left!=null?'Pausado, faltam '+txt:'Faltam '+txt+', até '+hm(t.end);
-    $('navnow').textContent=l<=0?'Agora: tempo!':'Agora '+txt;
+    $('navnow').textContent=l<=0?'Tempo!':txt;
     if(l<=0&&rang!==t.end){rang=t.end;if(l>-5000)ring()}
     if((l<=0)!==over){over=l<=0;now()}
   }else{$('navnow').textContent='Agora';over=null}
@@ -237,11 +256,57 @@ function render(){
   const d=new Date();$('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   document.querySelector('main').dataset.t=tab;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tab));
-  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===day));
+  document.querySelectorAll('#dia .seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===day));
   put($('areas'),AK.map(a=>`<button data-a="area" data-v="${a}" style="--c:var(--${a})" aria-pressed="${a===area}">${AR[a]}</button>`).join(''));
   const n=inbox();$('navin').textContent='Cabeça'+(n.length?` (${n.length})`:'');
   put($('inbox'),n.length?`<h3>Guardadas</h3><ul>${n.map(i=>li(i)).join('')}</ul>`:'');
-  now();list();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
+  now();list();history_();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
+}
+/* histórico */
+let hm_='f';const HR={f:{p:'7'},p:{p:'tudo'},t:{p:'tudo'}};
+const PRE={f:[['0','Hoje'],['7','7 dias'],['30','30 dias'],['tudo','Tudo']],p:[['atr','Atrasadas'],['0','Hoje'],['prox','Próximos 7 dias'],['tudo','Tudo']],t:[['0','Hoje'],['7','7 dias'],['30','30 dias'],['tudo','Tudo']]};
+function range(){
+  const c=HR[hm_],t=dayOf(0);
+  return c.p==='0'?[t,t]:c.p==='7'?[dayOf(-6),t]:c.p==='30'?[dayOf(-29),t]:c.p==='atr'?['',dayOf(-1)]:c.p==='prox'?[t,dayOf(6)]:c.p==='x'?[c.a||'',c.b||'']:['',''];
+}
+function entries(){
+  const l=[],t=dayOf(0);
+  tasks().forEach(i=>{
+    (i.hist||[]).forEach(h=>l.push({i,d:h.d,at:h.at,min:h.min||i.min,ok:true}));
+    if(i.rep){if(i.last&&!(i.hist||[]).some(h=>h.d===i.last))l.push({i,d:i.last,at:null,min:i.min,ok:true});if(i.last!==t)l.push({i,d:i.date>t?i.date:t,min:i.min,ok:false})}
+    else if(i.done)l.push({i,d:ymd(new Date(i.done)),at:i.done,min:i.min,ok:true});
+    else l.push({i,d:i.date||'',min:i.min,ok:false});
+  });
+  const[a,b]=range(),free=!a&&!b;
+  return l.filter(e=>(hm_==='t'||(hm_==='f')===e.ok)&&(e.d?(!a||e.d>=a)&&(!b||e.d<=b):free))
+    .sort((x,y)=>x.d===y.d?(y.ok-x.ok)||(x.ok?(x.at||0)-(y.at||0):x.i.ord-y.i.ord):!x.d?1:!y.d?-1:(hm_==='p'?1:-1)*(x.d<y.d?-1:1));
+}
+const br=d=>d.split('-').reverse().join('/');
+function dayName(d){
+  if(!d)return'Sem data, na Cabeça';const n=d===dayOf(0)?'Hoje, ':d===dayOf(-1)?'Ontem, ':d===dayOf(1)?'Amanhã, ':'',x=new Date(d+'T12:00');
+  return n+x.toLocaleDateString('pt-BR',{weekday:n?undefined:'long',day:'numeric',month:'long',year:x.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+}
+function history_(){
+  const L=entries(),[a,b]=range(),t=dayOf(0),bt_=(x,v,n,on)=>`<button data-a="${x}" data-v="${v}" aria-pressed="${on}">${n}</button>`;
+  put($('hseg'),[['f','Feitas'],['p','Pendentes'],['t','Todas']].map(([v,n])=>bt_('hmode',v,n,v===hm_)).join(''));
+  put($('hpre'),PRE[hm_].map(([v,n])=>bt_('hpre',v,n,v===HR[hm_].p)).join(''));
+  if(document.activeElement!==$('hfrom'))$('hfrom').value=a;if(document.activeElement!==$('hto'))$('hto').value=b;
+  const by=AK.map(k=>[AR[k],L.filter(e=>ar(e.i)===k).length]).filter(x=>x[1]).map(x=>x.join(' ')).join(', ');
+  $('hsum').textContent=L.length?`${L.length===1?'1 tarefa':L.length+' tarefas'}, ${dur(L.reduce((s,e)=>s+e.min,0))} previstos. ${by}.`:a&&b&&a>b?'A data inicial está depois da final.':hm_==='f'?'Nenhuma tarefa feita nesse período.':hm_==='p'?'Nada pendente nesse período.':'Nenhuma tarefa nesse período.';
+  $('hexp').hidden=!L.length;
+  const g=[];L.forEach(e=>{if(g.at(-1)?.d!==e.d)g.push({d:e.d,l:[]});g.at(-1).l.push(e)});
+  put($('hlist'),g.map(x=>{const n=x.l.filter(e=>e.ok).length,p=x.l.length-n,lt=x.d&&x.d<t;
+    return`<div class="dh"><h3>${dayName(x.d)}</h3><span class="mute">${[n?n+(n===1?' feita':' feitas'):'',p?p+(lt?(p===1?' atrasada':' atrasadas'):p===1?' pendente':' pendentes'):''].filter(Boolean).join(', ')}</span></div><ul>${x.l.map(e=>`<li class="${e.ok?'did':''}">${e.ok?'<span class="ck on" role="img" aria-label="Feita"><i></i></span>':`<button class="ck" data-a="done" data-id="${esc(e.i.id)}" data-v="0" aria-label="Marcar como feita: ${esc(e.i.title)}"><i></i></button>`}<button class="open" data-a="edit" data-id="${esc(e.i.id)}">${esc(e.i.title)}<small>${dur(e.min)}${e.ok&&e.at?', feita às '+hm(e.at):''}${!e.ok&&e.i.time?', às '+esc(e.i.time):''}${e.i.rep?', todo dia':''}</small></button><span class="tag" style="--c:var(--${ar(e.i)})">${AR[ar(e.i)]}</span></li>`).join('')}</ul>`}).join(''));
+}
+function exportar(){
+  const L=entries();if(!L.length)return;
+  const q=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Data','Situação','Tarefa','Bloco','Hora marcada','Feita às','Minutos previstos','Energia','Todo dia','Passos']].concat(L.map(e=>[e.d?br(e.d):'',e.ok?'Feita':e.d&&e.d<dayOf(0)?'Atrasada':'Pendente',e.i.title,AR[ar(e.i)],e.i.time||'',e.ok&&e.at?hm(e.at):'',e.min,e.i.eng,e.i.rep?'Sim':'',e.i.steps.map(s=>(s.d?'[x] ':'[ ] ')+s.t).join(' | ')]));
+  const ds=L.map(e=>e.d).filter(Boolean).sort(),[a,b]=range(),i=a||ds[0]||'',z=b||ds.at(-1)||'';
+  const name='tarefas-'+{f:'feitas',p:'pendentes',t:'todas'}[hm_]+(i?'-'+i+(z&&z!==i?'-a-'+z:''):'')+'.csv';
+  const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(l=>l.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),k=document.createElement('a');
+  k.href=u;k.download=name;document.body.append(k);k.click();k.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  toast(L.length===1?'Exportei 1 tarefa.':`Exportei ${L.length} tarefas.`);
 }
 function editor(){
   const i=T(cur),ch=(a,v,x,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${x}</button>`;
@@ -266,6 +331,7 @@ const A={
   pause:()=>{const t=clone(timer());if(t.left!=null){t.end=Date.now()+t.left;t.left=null}else t.left=Math.max(0,left(t));save(t)},
   skip:(v,id)=>{const l=inBlk().length?inner(pool()):pool(),k=l.findIndex(i=>i.id===id);pick=l[(k+1)%l.length].id;render()},
   step:(v,id)=>upd(id,o=>{o.steps[v].d=!o.steps[v].d}),
+  hmode:v=>{hm_=v;render()},hpre:v=>{HR[hm_]={p:v};render()},hexp:exportar,
   stuck:()=>$('stuck').showModal(),close:shut,
   s5:()=>{const i=next();shut();if(i)start(i.id,5)},sbig:()=>{const i=next();shut();if(i)edit(i.id,true)},
   slow:()=>{shut();const c=next(),l=pool().filter(i=>i.eng==='leve'&&i.id!==c?.id).concat(pool().filter(i=>i.eng!=='pesada'&&i.id!==c?.id).sort((a,b)=>a.min-b.min))[0];if(l){pick=l.id;render()}else toast('Não há outra mais leve. Que tal só 5 minutos desta?')},
@@ -295,6 +361,7 @@ sub('fdump',()=>{const l=$('dump').value.split('\n').map(s=>s.trim()).filter(Boo
 sub('fstep',()=>{const s=$('estep').value.trim();if(!s)return;$('estep').value='';upd(cur,o=>{o.steps.push({t:s.slice(0,160),d:false})})});
 $('etitle').addEventListener('change',e=>{const s=e.target.value.trim();if(cur&&s)upd(cur,o=>{o.title=s.slice(0,200)})});
 $('etime').addEventListener('change',e=>{if(cur)upd(cur,o=>{o.time=e.target.value||null})});
+['hfrom','hto'].forEach(k=>$(k).addEventListener('change',()=>{HR[hm_]={p:'x',a:$('hfrom').value,b:$('hto').value};render()}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 navigator.storage?.persist?.().catch(()=>{});
 mirror();first();render();setInterval(tick,500);setInterval(render,30000);
