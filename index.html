@@ -93,13 +93,18 @@ li.star{outline:3px solid var(--red)}
 <section id="cabeca" data-s="cabeca">
 <h2>O que está na sua cabeça?</h2><p class="mute" style="margin:6px 0 12px">Despeje tudo, uma coisa por linha. Você decide depois.</p>
 <form id="fdump" style="grid-template-columns:1fr"><textarea id="dump" rows="4" aria-label="Ideias, uma por linha" placeholder="marcar dentista&#10;presente da Lu&#10;trocar a lâmpada"></textarea><button class="dark">Tirar da cabeça</button></form>
+<div id="voz"><button class="go" data-a="falar" id="falar" style="width:100%;min-height:54px">Falar e transcrever</button>
+<div id="ouv" hidden><b id="ouvt"></b><p id="ouvx"></p><button class="go" data-a="parar" style="width:100%;min-height:54px">Parar e guardar</button></div>
+<p class="mute" id="vozh">Faça uma pausa entre uma ideia e outra: cada pausa vira uma linha. O navegador pode enviar sua voz ao serviço dele (no Chrome, o Google) para transcrever. O áudio não fica guardado.</p></div>
 <div id="inbox"></div>
+<div id="notas"></div>
 </section>
 <style>
 .three{grid-template-columns:repeat(3,1fr)}.three button{padding:8px 4px}
 .de{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.de label{font-size:14px;font-weight:500}.de input{padding:8px 10px;margin-top:2px}
 .up{display:grid;gap:4px;border:2px dashed var(--ink);border-radius:16px;padding:12px 14px;margin-top:10px;cursor:pointer}.up input{border:0;padding:8px 0 0;background:none;font-size:14px}.up input::file-selector-button{font:500 15px Lexend,Verdana,sans-serif;min-height:44px;border:0;border-radius:14px;padding:8px 16px;margin-right:10px;background:var(--card);color:var(--ink)}
 @media(min-width:1000px){.up{max-width:560px}}
+#voz{margin-top:10px}#vozh{margin-top:8px}#ouv{background:var(--card);border-radius:18px;padding:14px}#ouvx{margin:8px 0 14px;min-height:3em;white-space:pre-line;overflow-wrap:anywhere}.nota .open{font-weight:400;padding-left:14px;white-space:pre-line}
 #hsum{margin:14px 0 10px;font-weight:500}#hexp{width:100%;min-height:52px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 8px}.dh h3{margin:0}.dh h3::first-letter{text-transform:uppercase}
 .tag{flex:none;background:var(--c);border-radius:10px;padding:2px 10px;font-size:14px;margin-right:6px}
@@ -161,6 +166,7 @@ dialog h3{margin:18px 0 6px}#stuck .col{display:grid;gap:8px;margin:14px 0}#stuc
 <p id="qerr" role="alert" style="margin-top:12px;font-weight:500"></p>
 <button class="go" data-a="qok" style="width:100%;margin-top:8px;min-height:54px">Pôr na agenda</button><button class="bare" data-a="close" style="margin-top:6px">Cancelar</button></dialog>
 <dialog id="ndlg" aria-labelledby="nh"><h2 id="nh">Qual nome uso nesses atalhos?</h2><p style="margin:6px 0 14px">Fica guardado só neste aparelho. Não vai para o código, que é público.</p><form id="fname"><input id="nome" aria-label="Nome" maxlength="40" autocomplete="off"><button class="dark">Salvar</button></form><button class="bare" data-a="close" style="margin-top:10px">Cancelar</button></dialog>
+<dialog id="tdlg" aria-labelledby="th"><h2 id="th">Transcrição</h2><p id="tq" class="mute" style="margin:4px 0 10px"></p><textarea id="ttxt" rows="8" aria-label="Texto da transcrição"></textarea><div style="display:grid;gap:8px;margin-top:12px"><button class="go" data-a="nok" style="min-height:54px">Pronto</button><button data-a="nide">Pôr cada linha na Cabeça</button><button data-a="ncop">Copiar texto</button><button data-a="nrem">Remover transcrição</button></div></dialog>
 <dialog id="ddlg" aria-labelledby="dh"><h2 id="dh">Seu dia</h2><p style="margin-top:6px">Só ofereço intervalos entre essas horas.</p><div class="de"><label for="d1">Começa<input id="d1" type="time"></label><label for="d2">Termina<input id="d2" type="time"></label></div><p id="derr" role="alert"></p><button class="go" data-a="diaok" style="width:100%;min-height:54px;margin-top:8px">Pronto</button></dialog>
 <dialog id="bdlg" aria-labelledby="bname"><h2 id="bname"></h2><p style="margin:6px 0 14px">A que horas esse bloco costuma começar? Vale para todos os dias.</p><input id="btime" type="time" aria-label="Hora do bloco"><div class="row" style="margin-top:14px"><button class="go" data-a="close" style="flex:1">Pronto</button><button data-a="bclear">Sem hora</button></div></dialog>
 <script>
@@ -359,6 +365,7 @@ function list(){
   if(enc||view!=='bloco')h+=enc||view==='hora'||sel?horas(o):'';else h+=AK.slice().sort((a,b)=>at(a)-at(b)).map(a=>{const l=inner(o.filter(i=>ar(i)===a));if(!l.length)return'';const t=bt(a);
     return`<div class="blk" style="--c:var(--${a})"><div class="bh"><h3>${AR[a]}<small>${l.length===1?'1 tarefa':l.length+' tarefas'}, ${dur(l.reduce((s,i)=>s+i.min,0))}</small></h3><button data-a="btime" data-v="${a}" aria-label="Hora do bloco ${AR[a]}">${t||'Pôr hora'}</button>${day!==0?'':`<button class="dark" data-a="bgo" data-v="${a}" aria-label="Fazer agora o bloco ${AR[a]}">Fazer agora</button>`}</div><ul>${l.map(i=>li(i,day)).join('')}</ul></div>`}).join('');
   if(view!=='quadro'&&!enc)h+=g(`Feitas (${dn.length})`,dn);
+  const nt=notas().filter(x=>x.date===dayOf(day));if(nt.length)h+=`<h3>Transcrições deste dia</h3><ul>${nt.map(notaLi).join('')}</ul>`;
   put($('list'),h);
 }
 function render(){
@@ -374,6 +381,7 @@ function render(){
   put($('inbox'),n.length?`<h3>Guardadas</h3>${sel?'':RM}<ul>${n.map(i=>li(i)).join('')}</ul>`:'');
   if(enc&&!T(enc))enc=null;$('fbar').hidden=!enc;if(enc)$('ftxt').textContent=`Encaixar ${T(enc).title}, ${dur(T(enc).min)}. Toque num intervalo.`;
   $('sbar').hidden=!sel;if(sel){sel=new Set([...sel].filter(T));$('srem').disabled=!sel.size;$('srem').textContent=sel.size?`Remover ${sel.size===1?'1 tarefa':sel.size+' tarefas'}`:'Marque as que não vai fazer'}
+  put($('notas'),notasHtml());
   now();ideas();list();history_();status();tick();if(cur&&!T(cur))$('edit').close();else if(cur)editor();
 }
 /* histórico */
@@ -413,15 +421,16 @@ function history_(){
     return`<div class="dh"><h3>${dayName(x.d)}</h3><span class="mute">${[n?n+(n===1?' feita':' feitas'):'',p?p+(lt?(p===1?' atrasada':' atrasadas'):p===1?' pendente':' pendentes'):''].filter(Boolean).join(', ')}</span></div><ul>${x.l.map(e=>sel&&!e.ok?liSel(e.i,`${dur(e.min)}${e.i.time?', '+e.i.time:''}${e.i.rep?', '+rt(e.i):''}`):`<li class="${e.ok?'did':''}">${e.ok?'<span class="ck on" role="img" aria-label="Feita"><i></i></span>':`<button class="ck" data-a="done" data-id="${esc(e.i.id)}" data-v="0" aria-label="Marcar como feita: ${esc(e.i.title)}"><i></i></button>`}<button class="open" data-a="edit" data-id="${esc(e.i.id)}">${esc(e.i.title)}<small>${dur(e.min)}${e.ok&&e.at?', feita às '+hm(e.at):''}${!e.ok&&e.d?(e.i.time?`, ${e.i.time} às ${fim(e.i)}`:', sem hora'):''}${e.i.rep?', '+rt(e.i):''}</small></button><span class="tag" style="--c:var(--${ar(e.i)})">${AR[ar(e.i)]}</span></li>`).join('')}</ul>`}).join(''));
 }
 function exportar(){
-  let L=entries();if(!L.length){hm_='t';HR.t={p:'tudo'};render();L=entries()}
-  if(!L.length){toast('Ainda não há tarefas para exportar.');return}
+  const Nt=()=>{const[a,b]=range();return hm_==='t'?notas().filter(x=>(!a||x.date>=a)&&(!b||x.date<=b)):[]};
+  let L=entries();if(!L.length&&!Nt().length){hm_='t';HR.t={p:'tudo'};render();L=entries()}
+  const nt=Nt();if(!L.length&&!nt.length){toast('Ainda não há tarefas para exportar.');return}
   const q=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const N=new Date(),quando=br(ymd(N))+' '+hm(N);
-  const rows=[['Data','Horário','Situação','Tarefa','Bloco','Feita às','Minutos previstos','Energia','Essencial','Repete','Passos','Exportado em','id']].concat(L.map(e=>[e.d?br(e.d):'',e.i.time||'',e.ok?'Feita':e.d&&e.d<dayOf(0)?'Atrasada':'Pendente',e.i.title,AR[ar(e.i)],e.ok&&e.at?hm(e.at):'',e.min,e.i.eng,e.i.star?'Sim':'',e.i.rep?(e.i.dias?rt(e.i):'Sim'):'',e.i.steps.map(s=>(s.d?'[x] ':'[ ] ')+s.t).join(' | '),quando,e.i.id]));
+  const rows=[['Data','Horário','Situação','Tarefa','Bloco','Feita às','Minutos previstos','Energia','Essencial','Repete','Passos','Exportado em','id']].concat(L.map(e=>[e.d?br(e.d):'',e.i.time||'',e.ok?'Feita':e.d&&e.d<dayOf(0)?'Atrasada':'Pendente',e.i.title,AR[ar(e.i)],e.ok&&e.at?hm(e.at):'',e.min,e.i.eng,e.i.star?'Sim':'',e.i.rep?(e.i.dias?rt(e.i):'Sim'):'',e.i.steps.map(s=>(s.d?'[x] ':'[ ] ')+s.t).join(' | '),quando,e.i.id]),nt.map(x=>[br(x.date),hm(x.at),'Transcrição',x.text,'','','','','','','',quando,x.id]));
   const name='tarefas-'+{f:'feitas',p:'pendentes',t:'todas'}[hm_]+'-exportado-'+ymd(N)+'-'+hm(N).replace(':','h')+'.csv';
   const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(l=>l.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),k=document.createElement('a');
   k.href=u;k.download=name;document.body.append(k);k.click();k.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  toast((L.length===1?'Exportei 1 tarefa':`Exportei ${L.length} tarefas`)+' em '+quando.replace(' ',' às ')+'.');
+  toast((L.length===1?'Exportei 1 tarefa':`Exportei ${L.length} tarefas`)+(nt.length?` e ${nt.length===1?'1 transcrição':nt.length+' transcrições'}`:'')+' em '+quando.replace(' ',' às ')+'.');
 }
 /* carregar CSV */
 let IMP=null;
@@ -449,11 +458,12 @@ function readCsv(text){
   const R=csv(text),H=(R.shift()||[]).map(nz),col=(...n)=>H.findIndex(h=>n.includes(h));
   const C={d:col('data'),h:col('horario','hora marcada','hora'),s:col('situacao'),t:col('tarefa'),b:col('bloco'),f:col('feita as'),m:col('minutos previstos','minutos'),e:col('energia'),x:col('essencial'),r:col('repete','todo dia'),p:col('passos'),q:col('exportado em'),i:col('id')};
   if(C.t<0||C.s<0)throw Error('cols');
-  const M=new Map(),sim=v=>/^(s|sim|x)$/i.test(v.trim());let quando='',skip=0,n=0;
+  const M=new Map(),sim=v=>/^(s|sim|x)$/i.test(v.trim());let quando='',skip=0,n=0;const notasN=[];
   for(const l of R.slice(0,20000)){
-    const g=k=>C[k]<0?'':l[C[k]]??'',title=g('t').trim().replace(/^'(?=[=+\-@])/,'').slice(0,200);
+    const g=k=>C[k]<0?'':l[C[k]]??'',nota=nz(g('s'))==='transcricao',title=g('t').trim().replace(/^'(?=[=+\-@])/,'').slice(0,200);
     if(!title){skip++;continue}
     const d=toDay(g('d')),ok=nz(g('s'))==='feita',rv=nz(g('r')),dias=rv==='seg a sex'?[1,2,3,4,5]:WD.map((w,k)=>rv.split(/[,\s]+/).includes(nz(w))?k:-1).filter(k=>k>=0),rep=sim(g('r'))||dias.length>0,id=/^[a-z][\w-]{5,60}$/i.test(g('i').trim())&&g('i').trim()!=='blocks'?g('i').trim():null;
+    if(nota){quando=quando||g('q').trim();const x=g('t').trim().replace(/^'(?=[=+\-@])/,'').slice(0,50000);if(!d){skip++;continue}const at=new Date(d+'T'+(toH(g('h'))||'12:00')).getTime();if(!notas().concat(notasN).some(o=>o.id===id||(o.date===d&&o.text===x)))notasN.push({id:id||'n'+Date.now().toString(36)+notasN.length+Math.random().toString(36).slice(2,6),kind:'nota',date:d,at,text:x});continue}
     if(ok&&!d){skip++;continue}
     quando=quando||g('q').trim();
     const k=id||'~'+(rep?'r':ok+(d||''))+title,min=Math.min(180,Math.max(1,parseInt(g('m'))||20)),h=toH(g('f')),at=ok?new Date(d+'T'+(h||'12:00')).getTime():null;
@@ -467,29 +477,29 @@ function readCsv(text){
   const novas=[],iguais=[],T_=tasks();
   M.forEach(o=>{const old=o.id&&Object.hasOwn(D.items,o.id)?D.items[o.id]:T_.find(i=>i.title===o.title&&!!i.rep===o.rep&&(o.rep||(!!i.done===!!o.done&&doneDay(i)===doneDay(o))));
     if(old&&old.kind==='task')iguais.push([old.id,o]);else{o.id=o.id||'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+novas.length;novas.push(o)}});
-  return{novas,iguais,skip,quando};
+  return{novas,iguais,notasN,skip,quando};
 }
 async function carregar(file){
   let msg='';IMP=null;
   try{
     if(file.size>5e6)throw Error('big');
     const b=await file.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}
-    IMP=readCsv(t);const n=IMP.novas.length,e=IMP.iguais.length,qm=IMP.quando.match(/^(\S+) (\d\S*)/);
-    msg=(IMP.quando?`Exportado em ${qm?qm[1]+' às '+qm[2]:IMP.quando}.\n`:'')+(n+e?`${n} ${n===1?'tarefa nova':'tarefas novas'} e ${e} que você já tem.`:'Não achei nenhuma tarefa no arquivo.')+(IMP.skip?`\n${IMP.skip} ${IMP.skip===1?'linha foi ignorada':'linhas foram ignoradas'} por falta de nome ou data.`:'');
+    IMP=readCsv(t);const nn=IMP.notasN.length,n=IMP.novas.length,e=IMP.iguais.length,qm=IMP.quando.match(/^(\S+) (\d\S*)/);
+    msg=(IMP.quando?`Exportado em ${qm?qm[1]+' às '+qm[2]:IMP.quando}.\n`:'')+(n+e?`${n} ${n===1?'tarefa nova':'tarefas novas'} e ${e} que você já tem.`:nn?'':'Não achei nenhuma tarefa no arquivo.')+(nn?`\n${nn===1?'1 transcrição nova':nn+' transcrições novas'}.`:'')+(IMP.skip?`\n${IMP.skip} ${IMP.skip===1?'linha foi ignorada':'linhas foram ignoradas'} por falta de nome ou data.`:'');
     if(e)msg+='\nAtualizar troca o que está no app pelo que está no arquivo.';
   }catch(x){IMP=null;msg=x.message==='big'?'O arquivo é grande demais. O limite é 5 MB.':x.message==='cols'?'Esse arquivo não tem as colunas Tarefa e Situação. Use um CSV exportado por este app.':'Não consegui ler esse arquivo.'}
-  const n=IMP?.novas.length||0,e=IMP?.iguais.length||0;
+  const n=(IMP?.novas.length||0)+(IMP?.notasN.length||0),e=IMP?.iguais.length||0;
   $('itxt').textContent=msg;$('inew').hidden=!n;$('inew').textContent=e?'Adicionar só as novas':'Adicionar';$('iall').hidden=!e;$('iall').textContent=n?'Adicionar e atualizar as que já tenho':'Atualizar as que já tenho';$('ino').textContent=n+e?'Cancelar':'Fechar';
   $('idlg').showModal();
 }
 function gravar(all){
-  if(!IMP)return;const{novas,iguais}=IMP,back=JSON.stringify(D.items);IMP=null;shut();
+  if(!IMP)return;const{iguais}=IMP,novas=IMP.novas.concat(IMP.notasN),back=JSON.stringify(D.items);IMP=null;shut();
   novas.forEach(o=>{D.items[o.id]=o});
   if(all)iguais.forEach(([id,o])=>{const i=D.items[id];if(!i)return;const hs=new Map([...(i.hist||[]),...(o.hist||[])].map(h=>[h.d,h]));
     D.items[id]={...i,...o,id,ord:i.ord,auto:i.auto&&i.time===o.time,...(o.rep?{hist:[...hs.values()],last:[...hs.keys()].sort().at(-1)||null,date:i.rep&&i.date<o.date?i.date:o.date}:{})}});
   if(timer()&&T(timer().task).done)stop();
   mirror();render();const n=novas.length+(all?iguais.length:0);
-  toast(n===1?'1 tarefa carregada.':n+' tarefas carregadas.',()=>{D.items=JSON.parse(back);mirror();render()});
+  toast(n===1?'1 item carregado.':n+' itens carregados.',()=>{D.items=JSON.parse(back);mirror();render()});
 }
 /* instalar e abrir sem internet */
 let pwa=null;
@@ -527,6 +537,42 @@ function quadro(){
       return`<div class="kc" draggable="true" data-id="${i.id}" style="--c:var(--${ar(i)})"><div class="open" role="button" tabindex="0" data-a="edit" data-id="${i.id}">${i.star&&c!=='feito'?'<b>Essencial. </b>':''}${esc(i.title)}<small style="color:inherit">${i.time?`${i.time} às ${fim(i)}, `:''}${AR[ar(i)]}</small></div><div class="row">${c==='fazer'?b('mv','fazendo','Fazer agora','dark')+b('mv','feito','Já fiz'):c==='fazendo'?b('mv','feito','Terminei','go')+(day===0?b('foco','','Timer'):'')+b('mv','fazer','Voltar'):b('mv','fazer','Voltar')}</div></div>`}).join('')||`<p class="mute" style="padding:6px 4px">${V[c]}</p>`);
   }
 }
+/* voz: transcreve com o reconhecimento do navegador e guarda no dia da gravação */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null,nid=null;
+const notas=()=>Object.values(D.items).filter(i=>i.kind==='nota').sort((a,b)=>b.at-a.at);
+const notaLi=i=>`<li class="nota"><button class="open" data-a="nota" data-id="${esc(i.id)}">${esc(i.text.length>160?i.text.slice(0,160)+'…':i.text)}<small>Gravada às ${hm(i.at)}</small></button></li>`;
+function notasHtml(){
+  const g=[];notas().forEach(i=>{if(g.at(-1)?.d!==i.date)g.push({d:i.date,l:[]});g.at(-1).l.push(i)});
+  return g.length?'<h3 style="font-size:20px">Transcrições</h3>'+g.map(x=>`<div class="dh" style="margin-top:12px"><h3>${dayName(x.d)}</h3></div><ul>${x.l.map(notaLi).join('')}</ul>`).join(''):'';
+}
+function falar(){
+  if(REC)return;if(!SR){toast('Este navegador não transcreve voz. Use o microfone do teclado no campo acima.');return}
+  const at=Date.now();REC={id:'n'+at.toString(36)+Math.random().toString(36).slice(2,6),at,date:dayOf(0),text:'',seg:'',vazio:0,on:true};
+  try{navigator.wakeLock?.request('screen').then(w=>{if(REC)REC.wl=w;else w.release()}).catch(()=>{})}catch{}
+  ouvir();vozTela();
+}
+function ouvir(){
+  const R=REC;if(!R?.on)return;const s=R.sr=new SR();s.lang='pt-BR';s.interimResults=true;s.continuous=false;s.maxAlternatives=1;R.seg='';
+  s.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;R.seg=t.trim();vozTela()};
+  s.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;R.on=false;R.erro={'not-allowed':'O microfone está bloqueado. Libere nas permissões do site e tente de novo.','service-not-allowed':'Este navegador não liberou a transcrição de voz.','audio-capture':'Não achei o microfone.',network:'A transcrição precisa de internet.'}[e.error]||'A transcrição parou. Tente de novo.'};
+  s.onend=()=>{
+    if(R.seg){R.text+=(R.text?'\n':'')+R.seg.charAt(0).toUpperCase()+R.seg.slice(1);R.seg='';R.vazio=0;guardarNota(R)}else R.vazio++;
+    if(R.on&&R.vazio<6)setTimeout(ouvir,120);else fimVoz(R);vozTela()};
+  try{s.start()}catch{R.on=false;R.erro='A transcrição não começou. Tente de novo.';fimVoz(R)}
+}
+function guardarNota(R){D.items[R.id]={id:R.id,kind:'nota',date:R.date,at:R.at,text:R.text};mirror();render()}
+function parar(){const R=REC;if(!R||!R.on)return;R.on=false;try{R.sr.stop()}catch{}setTimeout(()=>{if(REC===R){if(R.seg){R.text+=(R.text?'\n':'')+R.seg;R.seg='';guardarNota(R)}try{R.sr.onend=null;R.sr.abort()}catch{}fimVoz(R)}},2500)}
+function fimVoz(R){
+  if(REC!==R)return;REC=null;try{R.wl?.release()}catch{}vozTela();render();
+  toast(R.text?(R.erro?R.erro+' Guardei o que já tinha.':'Transcrição guardada em '+br(R.date)+' às '+hm(R.at)+'.'):R.erro||'Não ouvi nada.');
+}
+function vozTela(){
+  $('falar').hidden=!!REC;$('ouv').hidden=!REC;if(!REC)return;
+  const n=Math.floor((Date.now()-REC.at)/1000);$('ouvt').textContent=REC.on?`Ouvindo, ${Math.floor(n/60)}:${p2(n%60)}`:'Terminando…';
+  $('ouvx').textContent=[REC.text,REC.seg].filter(Boolean).join('\n')||'Pode falar.';
+}
+function linhasIdeias(t){return t.split('\n').map(x=>x.trim()).filter(Boolean)}
 function editor(){
   const i=T(cur),ch=(a,v,x,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${x}</button>`;
   if(document.activeElement!==$('etitle'))$('etitle').value=i.title;
@@ -547,7 +593,7 @@ const shut=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 $('edit').addEventListener('close',()=>{cur=null});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 const A={
-  tab:v=>{tab=v;sel=null;enc=null;scrollTo(0,0);render()},day:v=>{day=+v;sel=null;addAuto();render()},
+  tab:v=>{if(v!=='cabeca')parar();tab=v;sel=null;enc=null;scrollTo(0,0);render()},day:v=>{day=+v;sel=null;addAuto();render()},
   son:()=>{sel=new Set();$('toast').hidden=true;render()},soff:()=>{sel=null;render()},spick:(v,id)=>{sel.has(id)?sel.delete(id):sel.add(id);render()},
   srem:()=>{const l=[...sel];sel=null;if(l.length)remover(l);render()},lrem:()=>remover(late().map(i=>i.id)),
   goday:()=>{day=+$('btns').dataset.n;tab='dia';render();$('addbox').open=true;$('quick').focus()},
@@ -558,6 +604,11 @@ const A={
   step:(v,id)=>upd(id,o=>{o.steps[v].d=!o.steps[v].d}),
   hmode:v=>{hm_=v;sel=null;render()},hpre:v=>{sel=null;HR[hm_]={p:v};render()},hexp:exportar,inew:()=>gravar(false),iall:()=>gravar(true),
   inst:async()=>{if(!pwa){$('insth').hidden=false;return}const e=pwa;pwa=null;e.prompt();const c=await e.userChoice.catch(()=>null);$('inst').hidden=c?.outcome==='accepted'},
+  falar,parar,
+  nota:(v,id)=>{nid=id;const i=T(id);$('tq').textContent=`Gravada em ${br(i.date)} às ${hm(i.at)}`;$('ttxt').value=i.text;$('tdlg').showModal()},
+  nok:shut,nrem:()=>{const id=nid;nid=null;shut();withUndo([id],'Transcrição removida.',()=>del(id))},
+  ncop:()=>navigator.clipboard.writeText($('ttxt').value).then(()=>{shut();toast('Texto copiado.')},()=>{$('ttxt').select();toast('Não consegui copiar. Selecione o texto e copie.')}),
+  nide:()=>{const l=linhasIdeias($('ttxt').value);shut();if(!l.length)return;const ids=l.reverse().map(x=>add(x,null).id);toast(l.length===1?'1 ideia na Cabeça.':l.length+' ideias na Cabeça.',()=>ids.forEach(del))},
   stuck:()=>$('stuck').showModal(),close:shut,
   s5:()=>{const i=next();shut();if(i)start(i.id,5)},sbig:()=>{const i=next();shut();if(i)edit(i.id,true)},
   slow:()=>{shut();const c=next(),l=pool().filter(i=>i.eng==='leve'&&i.id!==c?.id).concat(pool().filter(i=>i.eng!=='pesada'&&i.id!==c?.id).sort((a,b)=>a.min-b.min))[0];if(l){pick=l.id;render()}else toast('Não há outra mais leve. Que tal só 5 minutos desta?')},
@@ -614,7 +665,10 @@ k.addEventListener('dragstart',e=>{const c=e.target.closest?.('.kc');if(!c)retur
 k.addEventListener('dragover',e=>{const c=col(e);if(!g||!c)return;e.preventDefault();off();c.classList.add('over')});
 k.addEventListener('drop',e=>{const c=col(e);if(!g||!c)return;e.preventDefault();const id=g;g=null;off();move(id,c.dataset.c)});
 k.addEventListener('dragend',()=>{g=null;off()})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+$('tdlg').addEventListener('close',()=>{const i=nid&&T(nid),t=$('ttxt').value.trim();nid=null;if(i&&t&&t!==i.text)upd(i.id,o=>{o.text=t})});
+if(!SR){$('falar').hidden=true;$('vozh').textContent='Este navegador não transcreve voz. Use o microfone do teclado no campo acima, ou abra no Chrome.'}
+setInterval(()=>{if(REC)vozTela()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)parar();if(!document.hidden)render()});
 navigator.storage?.persist?.().catch(()=>{});
 try{nome=localStorage.getItem(KEY+'-nome')||'';{const v=localStorage.getItem(KEY+'-ver');view=['bloco','quadro'].includes(v)?v:'hora'}}catch{}
 tasks().forEach(i=>{if(!i.done)fit(i)});
