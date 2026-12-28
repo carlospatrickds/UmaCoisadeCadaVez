@@ -323,9 +323,9 @@ const li=(i,n)=>{const d=n!=null&&isDone(i,dayOf(n)),k=i.steps.filter(s=>s.d).le
   return`<li class="${d?'did':i.star&&n!=null?'star':''}">${n!=null?`<button class="ck ${d?'on':''}" data-a="done" data-id="${i.id}" data-v="${n}" aria-label="${d?'Desmarcar':'Marcar como feita'}: ${esc(i.title)}"><i></i></button>`:''}<button class="open" data-a="edit" data-id="${i.id}"${n==null?' style="padding-left:14px"':''}>${esc(i.title)}${d?'':`<small>${dur(i.min)}, ${i.eng}${i.steps.length?`, ${k} de ${i.steps.length} passos`:''}${i.rep?', '+rt(i):''}</small>`}</button>${n==null?`<button class="soft" data-a="to" data-id="${i.id}" data-v="0">Hoje</button><button data-a="to" data-id="${i.id}" data-v="1" style="padding:8px">Amanhã</button>`:d?'':`<span class="time">${i.time?`${i.time}<small>até ${fim(i)}</small>`:'<small>Sem hora</small>'}</span>`}</li>`};
 const passed=()=>open(0).filter(i=>!i.rep&&i.doing!==dayOf(0)&&i.time&&tm(i.time)+i.min<nowM()&&timer()?.task!==i.id).sort((a,b)=>tm(a.time)-tm(b.time));
 function ideas(){
-  const put_=s=>s.replace('{nome}',nome||'…'),has=of(day).map(i=>i.title.toLowerCase()),l=IDEAS[area].filter(s=>!has.includes(parse(put_(s)).title.toLowerCase())),e=$('ideas');
+  const put_=s=>s.replace('{nome}',nome||'…'),has=of(day).map(i=>i.title.toLowerCase()),l=IDEAS[area],vez=s=>has.filter(t=>t===put_(s).toLowerCase()).length,e=$('ideas');
   e.hidden=!l.length;put(e.firstElementChild,'Atalhos de '+AR[area]);
-  put(e.lastElementChild,l.map(s=>`<button data-a="chip" data-v="${s}" style="--c:var(--${area})">${esc(parse(put_(s)).title)}</button>`).join('')+(nome&&IDEAS[area].some(s=>s.includes('{'))?'<button class="bare" data-a="nome" style="background:none">Trocar nome</button>':''));
+  put(e.lastElementChild,l.map(s=>`<button data-a="chip" data-v="${s}" style="--c:var(--${area})">${esc(put_(s))}${vez(s)?` <small>${vez(s)}x</small>`:''}</button>`).join('')+(nome&&IDEAS[area].some(s=>s.includes('{'))?'<button class="bare" data-a="nome" style="background:none">Trocar nome</button>':''));
 }
 const addAuto=()=>{$('addbox').open=!of(day).length};
 function horas(o){
@@ -626,7 +626,7 @@ const A={
   nome:()=>{espera=null;askName()},view:v=>{view=v;try{localStorage.setItem(KEY+'-ver',v)}catch{}$('addbox').open=false;render();$('vw').scrollIntoView({block:'nearest'})},wk:v=>{day+=+v;sel=null;addAuto();render()},
   dias:v=>upd(cur,o=>{const d=mudaDias(o.rep?(o.dias||[0,1,2,3,4,5,6]):[],v);
     o.rep=d.length>0;o.dias=d.length===7?null:d;o.fim=false;if(o.rep){o.done=null;o.date=o.date||dayOf(0)}else if(o.date<dayOf(0))o.date=dayOf(0)}),
-  chip:v=>{if(v.includes('{nome}')&&!nome){espera=v;askName();return}const m=ATL[v]||{};planejar(v.replace('{nome}',nome),{v,min:m.min,time:m.time})},
+  chip:v=>{if(v.includes('{nome}')&&!nome){espera=v;askName();return}const m=ATL[v]||{};const t=v.replace('{nome}',nome),ja=of(Math.max(0,day)).some(i=>i.title===t&&i.time===m.time);planejar(t,{v,min:m.min,time:ja?null:m.time})},
   qmin:v=>{Q.min=+v;$('qout').value='';atalho()},qdias:v=>{Q.dias=mudaDias(Q.dias,v);atalho()},
   qdia:v=>{$('qdia').value=dayOf(+v);atalho()},
   qsem:()=>{$('qini').value='';atalho()},
